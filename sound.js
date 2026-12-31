@@ -40,17 +40,19 @@
             shut: t => { noise(t, 0.16, 600, 0.7, 0.22, 'bandpass', 0.06); thunk(t + 0.2, 1); pawl(t + 0.25, 0.5); } // you pay: the drawer closes, no bell
         };
     }
-    let ctx = null, sounds = null;
+    let ctx = null, sounds = null, master = null, level = 0.8;
+    const gain = () => 0.86 * level * level; // squared, so the slider sounds even from end to end
     function play(name) { // browsers only allow sound after a click or key press
         try {
             if (!ctx) {
                 ctx = new (root.AudioContext || root.webkitAudioContext)();
-                const master = ctx.createGain(), soft = ctx.createDynamicsCompressor(); master.gain.value = 0.55;
+                const soft = ctx.createDynamicsCompressor(); master = ctx.createGain(); master.gain.value = gain();
                 master.connect(soft).connect(ctx.destination); sounds = kit(ctx, master);
             }
             if (ctx.state === 'suspended') ctx.resume();
             sounds[name](ctx.currentTime + 0.01);
         } catch (e) { /* no audio on this device */ }
     }
-    root.SND = { play, kit };
+    function setVolume(v) { level = Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(gain(), ctx.currentTime, 0.01); }
+    root.SND = { play, kit, setVolume, gain };
 })(window);

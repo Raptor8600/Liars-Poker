@@ -16,10 +16,11 @@
     const cash = x => (x < 0 ? '−$' : x > 0 ? '+$' : '$') + Math.abs(x).toLocaleString('en-US');
     const tone = x => x > 0 ? 'good' : x < 0 ? 'bad' : '';
 
-    let store = { stake: 10, rebid: 0, odds: 1, sound: 1, games: 0, best: null };
+    let store = { stake: 10, rebid: 0, odds: 1, sound: 1, volume: 0.8, games: 0, best: null };
     try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* private mode */ }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode */ } };
-    const play = name => { if (store.sound) SND.play(name); };
+    const play = name => { if (store.sound && store.volume > 0) SND.play(name); };
+    SND.setVolume(store.volume);
 
     let S = null, H = null, timer = null, pick = { q: 1, d: 0 };
 
@@ -33,7 +34,12 @@
         }));
         $('rebidNote').textContent = store.rebid ? 'A common rule for the game, not described in the book.' : 'As the book describes it.';
         $('record').textContent = store.games ? `${store.games} game${store.games === 1 ? '' : 's'} finished. Best result: ${cash(store.best)}.` : '';
-        $('soundBtn').textContent = store.sound ? 'Sound on' : 'Sound off'; $('soundBtn').setAttribute('aria-pressed', !!store.sound);
+        renderSound();
+    }
+    function renderSound() {
+        const on = !!store.sound && store.volume > 0, v = $('volume');
+        v.value = Math.round(store.volume * 100); v.style.setProperty('--v', v.value + '%'); v.classList.toggle('off', !on);
+        $('soundBtn').textContent = on ? 'Sound on' : 'Sound off'; $('soundBtn').setAttribute('aria-pressed', on);
     }
     function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -115,13 +121,15 @@
     function render(open) {
         const b = H.bid, hit = open || S.open.size ? b.d : -1;
         $('hudHand').textContent = S.lesson ? S.lesson.hands[S.hand - 1].title : `Hand ${S.hand} of ${HANDS} · $${S.stake} per opponent`;
-        $('hudPnl').innerHTML = `You: <b class="${tone(S.pnl[0])}">${cash(S.pnl[0])}</b>`;
-        $('seats').innerHTML = CAST.map((c, i) => i ? `<div class="seat ${H.phase !== 'done' && H.turn === i ? 'turn' : ''}"><div class="name">${c.name}</div><div class="job">${c.job}</div><div class="pl ${tone(S.pnl[i])}">${cash(S.pnl[i])}</div>
+        $('hudPnl').innerHTML = `Your total: <b class="${tone(S.pnl[0])}">${cash(S.pnl[0])}</b>`;
+        $('seats').innerHTML = CAST.map((c, i) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i ? 'turn' : ''}"><div class="name">${c.name}</div><div class="job">${c.job}</div><div class="pl"><span>Total</span> <b class="${tone(S.pnl[i])}">${cash(S.pnl[i])}</b></div>
             <div class="said">${S.said[i] ? `<span class="${S.said[i] === 'Challenge' ? 'ch' : ''}">${S.said[i]}</span>` : ''}</div><div class="tell">${S.tell[i]}</div>${billHTML(i, open || S.open.has(i), hit)}</div>` : '').join('');
         $('me').innerHTML = billHTML(0, true, open || S.open.has(0) ? hit : -1) + `<div class="cap">Your bill. Play goes clockwise: you, then ${CAST[1].name.split(' ')[0]}.</div>`;
         $('boardLabel').textContent = !b ? 'No bid yet' : b.by === 0 ? (b.rebid ? 'You raised your own bid' : 'You bid') : `${CAST[b.by].name} ${b.rebid ? 'raised their own bid' : 'bid'}`;
         $('boardBid').textContent = b ? cap(say(b.q, b.d)) : '—';
         $('boardSub').textContent = !b ? `${CAST[H.turn].name} open${H.turn ? 's' : ''} the bidding` : H.phase === 'rebid' ? 'Everyone challenged' : `${H.challenges} of ${N - 1} have challenged`;
+        // One light per opponent. A raise puts them all out.
+        $('lights').innerHTML = b ? Array.from({ length: N - 1 }, (_, k) => `<i class="${k < (H.phase === 'turn' ? H.challenges : N - 1) ? 'on' : ''}"></i>`).join('') : '';
         $('log').innerHTML = H.log.map(e => `<li class="${e.type === 'bid' ? '' : 'c'}">${CAST[e.by].name}: ${e.type === 'bid' ? `<b>${say(e.q, e.d)}</b>${e.rebid ? ' (raised own bid)' : ''}` : 'challenge'}</li>`).join('') || '<li class="c">No bids yet</li>';
         $('log').scrollTop = 1e6;
         renderNotes(); renderControls();
@@ -185,9 +193,14 @@
             const held = LP.countOf(H.bills[e.by], e.d), tot = H.bills.reduce((s, x) => s + LP.countOf(x, e.d), 0);
             return `<tr><td>${CAST[e.by].name}</td><td>${cap(say(e.q, e.d))}</td><td class="n">${held}${held ? '' : ' (bluff)'}</td><td class="n">${pct(LP.handOdds(H.bills[e.by], N, e.q, e.d))}</td><td class="n ${tot >= e.q ? 'good' : 'bad'}">${tot}, ${tot >= e.q ? 'good' : 'short'}</td></tr>`;
         }).join('');
+        // Who pays whom: the bidder settles with each opponent separately
+        const others = `${mine ? 'each opponent' : 'each of you'}`, who = mine ? 'You' : CAST[b.by].name;
+        const flow = r.good ? `The bid was good, so each challenger pays ${mine ? 'you' : who} $${S.stake}.` : `The bid fell short, so ${mine ? 'you pay' : `${who} pays`} ${others} $${S.stake}.`;
+        const pay = CAST.map((c, i) => `<tr><td>${c.name}${i === b.by ? ' (bidder)' : ''}</td><td class="n ${tone(r.pay[i])}">${cash(r.pay[i])}</td><td class="n ${tone(S.pnl[i])}">${cash(S.pnl[i])}</td></tr>`).join('');
         const last = S.hand >= HANDS && !S.lesson;
         $('controls').hidden = true; $('debrief').hidden = false;
         $('debrief').innerHTML = `<h2>${won ? 'You collect' : 'You pay'} <span class="${tone(r.pay[0])}">$${Math.abs(r.pay[0]).toLocaleString('en-US')}</span></h2><p>${what} ${verdict}</p>
+            <div id="pay"><p><b>Who pays:</b> ${flow}</p><table><thead><tr><th>Trader</th><th>This hand</th><th>Total</th></tr></thead><tbody>${pay}</tbody></table></div>
             <div class="scroll"><table><thead><tr><th>Bidder</th><th>Bid</th><th>They held</th><th>Odds from their bill</th><th>On the table</th></tr></thead><tbody>${rows}</tbody></table></div>
             <p class="note">Odds count one bill only. They ignore anything learned from other bids.</p><div class="row actions"><button id="nextBtn" class="primary">${last ? 'See the final tally' : 'Next hand'}</button></div>`;
         if (S.lesson) { $('nextBtn').parentElement.remove(); return; }
@@ -222,6 +235,7 @@
     function spot(sel) { document.querySelectorAll('.spot').forEach(e => e.classList.remove('spot')); if (sel) document.querySelector(sel).classList.add('spot'); }
     function lessonNext() {
         const L = S.lesson, x = L.hands[S.hand - 1], b = x.beats[++L.i]; let text = b.say;
+        if (b.quiz || b.after) { L.need = null; if (!b.after && H.phase !== 'done') renderControls(); spot(b.spot); coach(text || b.quiz, L.i + 1, x.beats.length, b); return; }
         L.need = b.you || null;
         if (b.ai) {
             const { p, type, q, d } = b.ai;
@@ -238,28 +252,44 @@
             return;
         }
         render(); if (b.ai && b.ai.type === 'bid') pull();
-        spot(b.ai ? `.seat:nth-child(${b.ai.p})` : b.spot);
+        spot(b.ai ? (b.ai.type === 'challenge' ? '.board' : `#seat${b.ai.p}`) : b.spot);
         coach(text, L.i + 1, x.beats.length, b);
     }
     function coach(html, i, n, b) {
         const last = i === n, end = last && S.hand === S.lesson.hands.length;
         $('coach').hidden = false;
-        $('coach').innerHTML = `<div class="step">Step ${i} of ${n}</div><p>${html}</p><div class="row">${b.you ? '' : end ? '<button id="coachGo">Play a real game</button><button id="coachAgain" class="plain">Replay the walkthrough</button>' : `<button id="coachGo">${last ? 'Next hand' : 'Continue'}</button>`}<button id="coachQuit" class="plain">${end ? 'Back to the menu' : 'Leave walkthrough'}</button></div>`;
+        $('coach').innerHTML = `<div class="step">Step ${i} of ${n}</div><p>${html}</p>${b.quiz ? `<div class="quiz">${b.options.map((o, k) => `<button data-k="${k}">${o[0]}</button>`).join('')}</div><p class="reply" role="status"></p>` : ''}<div class="row">${b.you ? '' : end ? '<button id="coachGo">Play a real game</button><button id="coachAgain" class="plain">Replay the walkthrough</button>' : `<button id="coachGo">${last ? 'Next hand' : 'Continue'}</button>`}<button id="coachQuit" class="plain">${end ? 'Back to the menu' : 'Leave walkthrough'}</button></div>`;
         if ($('coachGo')) { $('coachGo').onclick = end ? () => { $('coach').hidden = true; newGame(); } : last ? lessonHand : lessonNext; $('coachGo').focus({ preventScroll: true }); }
+        if (b.quiz) { // Continue unlocks on the right answer; wrong ones explain why and let you retry
+            $('coachGo').disabled = true;
+            $('coach').querySelectorAll('.quiz button').forEach(q => { q.onclick = () => {
+                const [, right, reply] = b.options[+q.dataset.k];
+                $('coach').querySelector('.reply').textContent = reply; q.classList.add(right ? 'right' : 'wrong'); play(right ? 'tally' : 'key');
+                if (right) { $('coach').querySelectorAll('.quiz button').forEach(z => { z.disabled = true; }); $('coachGo').disabled = false; $('coachGo').focus({ preventScroll: true }); }
+            }; });
+        }
         if ($('coachAgain')) $('coachAgain').onclick = startLesson;
         $('coachQuit').onclick = leave;
-        if (b.you) $('controls').scrollIntoView({ block: 'nearest' }); else window.scrollTo({ top: 0 });
+        if (b.you) $('controls').scrollIntoView({ block: 'nearest' });
+        else if (b.spot === '#pay') { const y = $('pay').getBoundingClientRect(); window.scrollTo({ top: Math.max(0, window.scrollY + y.top - $('coach').offsetHeight - 24) }); }
+        else window.scrollTo({ top: 0 });
     }
 
     /* ---------- Events ---------- */
     document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { play('key'); store[seg.dataset.opt] = +b.dataset.v; save(); renderStart(); } }));
     $('dealBtn').onclick = newGame; $('learnBtn').onclick = startLesson; $('quitBtn').onclick = leave; $('helpBtn').onclick = () => $('help').showModal();
-    $('soundBtn').onclick = () => { store.sound = store.sound ? 0 : 1; save(); renderStart(); play('key'); };
+    $('soundBtn').onclick = () => { // turning sound back on from zero needs a level you can hear
+        const on = store.sound && store.volume > 0; store.sound = on ? 0 : 1;
+        if (!on && !store.volume) { store.volume = 0.5; SND.setVolume(0.5); }
+        save(); renderSound(); play('key'); };
+    // Drag to set the level; letting go plays one key so you can judge it
+    $('volume').oninput = e => { store.volume = +e.target.value / 100; store.sound = 1; SND.setVolume(store.volume); save(); renderSound(); };
+    $('volume').onchange = () => play('key');
     $('qDown').onclick = () => setQ(pick.q - 1); $('qUp').onclick = () => setQ(pick.q + 1);
     $('digits').onclick = e => { const b = e.target.closest('button'); if (b) { setD(+b.dataset.d); $('digits').children[pick.d].focus(); } };
     $('bidBtn').onclick = myBid; $('chalBtn').onclick = myChallenge; $('countBtn').onclick = () => { if (myTurn() && H.phase === 'rebid') act(0, 'count'); };
     document.addEventListener('keydown', e => {
-        if (!H || $('help').open || e.ctrlKey || e.metaKey || e.altKey || !myTurn()) return;
+        if (!H || $('help').open || e.target.id === 'volume' || e.ctrlKey || e.metaKey || e.altKey || !myTurn()) return;
         if (/^[0-9]$/.test(e.key)) setD(+e.key);
         else if (e.key === 'ArrowUp') { e.preventDefault(); setQ(pick.q + 1); }
         else if (e.key === 'ArrowDown') { e.preventDefault(); setQ(pick.q - 1); }

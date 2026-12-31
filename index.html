@@ -12,6 +12,7 @@
 <header class="top">
   <div class="brand">LIAR'S POKER <span>Bond floor, 1986</span></div>
   <button id="helpBtn">Rules</button>
+  <input type="range" id="volume" class="volume" min="0" max="100" step="5" aria-label="Volume" title="Volume">
   <button id="soundBtn" aria-pressed="true">Sound on</button>
 </header>
 
@@ -41,7 +42,7 @@
     <div id="coach" class="coach" aria-live="polite" hidden></div>
     <div class="table">
       <div id="seats" class="seats"></div>
-      <div class="board" aria-live="polite"><div id="boardLabel" class="label"></div><div id="boardBid" class="bid"></div><div id="boardSub" class="sub"></div><div id="lever" class="lever" aria-hidden="true"><i></i></div></div>
+      <div class="board" aria-live="polite"><div id="boardLabel" class="label"></div><div id="boardBid" class="bid"></div><div id="lights" class="lights" aria-hidden="true"></div><div id="boardSub" class="sub"></div><div id="lever" class="lever" aria-hidden="true"><i></i></div></div>
       <div id="me" class="me"></div>
     </div>
       <div id="controls" class="controls panel">
@@ -68,8 +69,8 @@
     <li>Each player hides a dollar bill. Its eight serial digits are their hand.</li>
     <li>A bid such as "three 6s" claims there are <b>at least</b> three 6s across all the bills, including the bidder's own.</li>
     <li>Play moves clockwise. Bid higher or challenge. Higher means the same count of a higher digit, or more of any digit. 9 is the top digit and 0 the lowest.</li>
-    <li>A challenge alone doesn't end the hand. The bills are only counted once <b>every</b> other player challenges the same bid.</li>
-    <li>If the bid is good, every opponent pays the bidder one stake. If it isn't, the bidder pays each of them.</li>
+    <li>A challenge alone doesn't end the hand. The bills are only counted once <b>every</b> other player challenges the same bid. If anyone raises first, all challenges are wiped. Challenging costs nothing until there's a count.</li>
+    <li>If the bid is good, every opponent pays the bidder one stake. If it isn't, the bidder pays each of them. At $10 per opponent, the bidder wins or loses $40 and each challenger wins or loses $10. Totals carry over from hand to hand.</li>
   </ul>
   <h3>From the book, and not</h3>
   <p>The bidding, the digit order, the clockwise play and the all-must-challenge rule follow Michael Lewis's description in <i>Liar's Poker</i> (1989). The book doesn't spell out payoffs, who opens or raising your own bid, so those come from common rules for the dollar-bill game: one stake per opponent, the last bidder opens the next hand, and an optional single raise.</p>
