@@ -43,3 +43,10 @@ s = C.prepare({ games: 4, best: 30, career: { hands: 5 }, daily: 'broken', badge
 assert.strictEqual(s.career.hands, 5); assert.strictEqual(s.career.net, 0); assert.strictEqual(s.daily.streak, 0); assert.strictEqual(s.games, 4);
 s = fresh(); for (let i = 0; i < 90; i++) { const d = new Date(2027, 0, 1 + i); play(s, C.dayKey(d)); } assert.strictEqual(Object.keys(s.daily.results).length, 60); assert.strictEqual(s.daily.streak, 90);
 console.log('ok  old and damaged saves still load');
+
+s = fresh(); Object.assign(s, { stake: 100, rebid: 1, odds: 0, clock: 20, sound: 0, volume: 0.3 }); play(s, '2027-01-01'); C.addHand(s, C.newGame(), { liar: true, landed: 1, lies: 1 }, 10); s.tears.best = 900; s.tears.run = { id: 7 }; s.daily.run = { key: 'x' };
+assert(s.games === 1 && Object.keys(s.badges).length && s.bestStakes !== undefined);
+C.reset(s); assert.deepStrictEqual(s, C.prepare({ stake: 100, rebid: 1, odds: 0, clock: 20, sound: 0, volume: 0.3, games: 0, best: null }));
+play(s, '2027-01-02'); assert.strictEqual(s.games, 1); assert.strictEqual(fresh().daily.played, 0); // a second reset starts from zero too
+C.reset(s); assert.strictEqual(s.daily.streak, 0); assert.deepStrictEqual(s.daily.results, {});
+console.log('ok  reset clears the record and keeps the settings');

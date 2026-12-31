@@ -32,7 +32,8 @@ One daily a day: the same ten deals for everyone, $10 stakes, count-the-bills ru
 The first run is scored and saved after every hand; replays are practice. Everything
 is kept in the browser's localStorage, and nothing is sent anywhere. It isn't live:
 the date picks the bills, and there are no other players and no leaderboard. Results
-are compared by copying them (shareDaily and shareTears in career.js).
+are compared by copying them (shareDaily and shareTears in career.js). "Reset all stats"
+under Your record clears everything except the settings, after asking once.
 
 NO TEARS
 No last hand. $500 to start, $10 per opponent, doubling every ten hands. Cash out

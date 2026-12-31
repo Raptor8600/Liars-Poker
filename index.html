@@ -22,7 +22,7 @@
 <link rel="icon" href="favicon.png" sizes="48x48" type="image/png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.6">
+<link rel="stylesheet" href="style.css?v=2.7">
 </head>
 <body>
 <div class="ticker" aria-hidden="true"><div id="tape"></div></div>
@@ -164,13 +164,21 @@
   <h2>Your record</h2>
   <div id="careerBody"></div>
   <p class="note">Saved in this browser only. The walkthrough and daily replays don't count.</p>
+  <div class="reset">
+    <button id="resetBtn">Reset all stats…</button>
+    <div id="resetAsk" role="group" aria-labelledby="resetText" hidden>
+      <p id="resetText"><b>Reset all stats?</b> This wipes your games, best results, achievements, daily results and streak, and any game you left partway, on this browser. Your settings stay. It can't be undone.</p>
+      <div class="pair"><button id="resetNo">Keep my stats</button><button id="resetYes" class="danger">Yes, reset everything</button></div>
+    </div>
+    <p id="resetDone" class="note" role="status"></p>
+  </div>
   <form method="dialog"><button class="primary">Close</button></form>
 </dialog>
-<script src="engine.js?v=2.6"></script>
-<script src="lesson.js?v=2.6"></script>
-<script src="sound.js?v=2.6"></script>
-<script src="career.js?v=2.6"></script>
-<script src="fx.js?v=2.6"></script>
-<script src="game.js?v=2.6"></script>
+<script src="engine.js?v=2.7"></script>
+<script src="lesson.js?v=2.7"></script>
+<script src="sound.js?v=2.7"></script>
+<script src="career.js?v=2.7"></script>
+<script src="fx.js?v=2.7"></script>
+<script src="game.js?v=2.7"></script>
 </body>
 </html>

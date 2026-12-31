@@ -102,8 +102,17 @@
             ['Odds on your side', rate(c.sound, c.hands)], ['Bluffs you got away with', c.lies ? `${c.lies - c.caught} of ${c.lies}` : 'None yet'], ['Liars caught', c.liars], ['Daily streak', `${CAREER.liveStreak(d, today())} (longest ${d.longest})`]];
         $('careerBody').innerHTML = `<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><h3>Achievements: ${got} of ${CAREER.BADGES.length}</h3>
             <ul class="tags">${CAREER.BADGES.map(b => `<li class="${store.badges[b.id] ? 'got' : ''}"><b>${b.name}</b><span>${b.how}</span>${store.badges[b.id] ? '<em>Earned</em>' : ''}</li>`).join('')}</ul>`;
-        $('career').showModal(); $('career').scrollTop = 0;
+        askReset(false); $('resetDone').textContent = '';
+        if (!$('career').open) { $('career').showModal(); $('career').scrollTop = 0; }
     }
+    // Wiping a record can't be undone, so the button only opens the question
+    function askReset(on) { $('resetAsk').hidden = !on; $('resetBtn').hidden = on; }
+    $('resetBtn').onclick = () => { $('resetDone').textContent = ''; askReset(true); play('key'); $('resetNo').focus(); $('resetAsk').scrollIntoView({ block: 'nearest' }); };
+    $('resetNo').onclick = () => { askReset(false); play('key'); $('resetBtn').focus(); };
+    $('resetYes').onclick = () => {
+        CAREER.reset(store); save(); renderStart(); showCareer(); play('shut');
+        $('resetDone').textContent = 'Stats reset. You\'re back to a clean sheet.'; $('resetBtn').focus();
+    };
     // Copies a result, or selects it to copy by hand where the browser won't allow that
     async function copyResult(text, btn, shown) {
         let ok = false;

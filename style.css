@@ -159,3 +159,4 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 .support { border:1px solid var(--line); border-radius:10px; padding:12px 16px; background:rgba(26,16,9,.55); text-align:center; } .support p { margin:0 0 10px; color:var(--muted); }
 .support a { flex:0 1 auto; padding:9px 16px; border:1px solid var(--brass); border-radius:6px; color:var(--amber); font-weight:600; text-decoration:none; } .support a:hover { background:rgba(255,181,71,.12); } .support a:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
 .start .support { grid-column:1 / -1; order:3; margin-top:18px; } .debrief .support { margin:14px 0; }
+.reset { margin:14px 0; } .reset p { margin:0 0 10px; } .reset .note { margin:8px 0 0; } .reset .note:empty { display:none; } #resetAsk { border:1px solid #9b4630; border-radius:8px; padding:12px; } #resetBtn, .danger { border-color:#9b4630; color:#f0b7a3; }

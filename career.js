@@ -118,5 +118,11 @@
         return `💵 Liar's Poker · Daily #${dayNumber(key)}\n${x > 0 ? '+' : x < 0 ? '−' : ''}${usd(x)}${squares}${streak > 1 ? ` · 🔥${streak}-day streak` : ''}\n${LINK}`;
     }
     const shareTears = (cash, hands) => `💵 Liar's Poker · No Tears\n${cash ? `Walked away with ${usd(cash)}` : 'Went broke'} after ${hands} hand${hands === 1 ? '' : 's'}${cash ? '' : '. No tears.'}\n${LINK}`;
-    return { shareDaily, shareTears, TEARS, tearsStake, endTears, HANDS, BADGES, dayKey, dayNumber, dayBefore, seed, liveStreak, prepare, newGame, readHand, addHand, addGame };
+    // Clears everything earned or counted. Settings such as the stake, the clock and the volume stay.
+    function reset(store) {
+        for (const k of Object.keys(EMPTY)) delete store[k];
+        delete store.bestStakes; store.games = 0; store.best = null;
+        return prepare(store);
+    }
+    return { reset, shareDaily, shareTears, TEARS, tearsStake, endTears, HANDS, BADGES, dayKey, dayNumber, dayBefore, seed, liveStreak, prepare, newGame, readHand, addHand, addGame };
 });
