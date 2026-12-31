@@ -44,3 +44,14 @@ assert.strictEqual(seen.size, 24);
 const h2 = new LP.Hand(bills, 3, false, [0, 2, 4, 1, 3]), went = []; h2.makeBid(3, 3, 3); while (h2.phase !== 'done') { went.push(h2.turn); h2.challenge(h2.turn); }
 assert.deepStrictEqual(went, [0, 2, 4, 1]); assert.deepStrictEqual(new LP.Hand(bills, 3, false).order, [0, 1, 2, 3, 4]);
 console.log('ok  traders can change seats, and play follows the new order');
+
+// The trust meter: the traders' own score, in words
+const deal = (d) => { const x = new LP.Hand(bills, 0, false); x.makeBid(0, 3, d); [1, 2, 3, 4].forEach(p => x.challenge(p)); return x; }, words = []; // you hold three 7s, one 2 and no 5s
+let r = [1, 1, 1, 1, 1]; assert.strictEqual(LP.trustOf(1).label, 'No read yet');
+for (let i = 0; i < 5; i++) { const was = r[0]; LP.updateRep(r, deal(5)); words.push(LP.trustOf(r[0]).label); assert(/5s with none/.test(LP.trustWhy(deal(5), 0, was, r[0]))); }
+assert.deepStrictEqual(words, ['Mixed', 'Doubted', 'Doubted', 'Doubted', 'Known bluffer']);
+for (let i = 0; i < 12; i++) { const was = r[0]; LP.updateRep(r, deal(7)); assert(/held what you bid/.test(LP.trustWhy(deal(7), 0, was, r[0]))); } assert.strictEqual(LP.trustOf(r[0]).label, 'Trusted');
+{ const was = r[0]; LP.updateRep(r, deal(2)); assert(/only one of the 2s/.test(LP.trustWhy(deal(2), 0, was, r[0]))); }
+const L = require('../lesson.js'), told = [1, 1, 1, 1, 1], at = L.hands.map(x => { const h = new LP.Hand(x.bills, x.opener, false); x.beats.forEach(b => { const m = b.ai || b.you; if (m) m.type === 'bid' ? h.makeBid(b.ai ? m.p : 0, m.q, m.d) : h.challenge(b.ai ? m.p : 0); }); LP.updateRep(told, h); return LP.trustOf(told[0]).label; });
+assert.deepStrictEqual(at.slice(-2), ['Trusted', 'Mixed']); // what the last walkthrough hand says
+console.log('ok  the trust meter follows your bids, and the walkthrough describes it truthfully');

@@ -200,6 +200,20 @@
         return rep;
     }
 
+    // The same score in words, for the meter by your cash. It runs from 0.1 (always bluffing) to 1.4 (always holding two or more).
+    function trustOf(rep) {
+        const label = rep === 1 ? 'No read yet' : rep >= 1.05 ? 'Trusted' : rep >= 0.8 ? 'Mixed' : rep >= 0.55 ? 'Doubted' : 'Known bluffer';
+        return { label, pct: Math.round(100 * (rep - 0.1) / 1.3) };
+    }
+    // Why player p's score moved in this hand
+    function trustWhy(hand, p, before, after) {
+        const digits = [...new Set(hand.log.filter(e => e.type === 'bid' && e.by === p).map(e => e.d))], up = after > before;
+        const held = k => digits.filter(d => countOf(hand.bills[p], d) === k).map(d => d + 's').join(' and '), none = held(0), one = held(1);
+        if (!digits.length) return 'You didn\'t bid, so the table\'s trust in you hasn\'t moved.';
+        if (none) return up ? `You bid ${none} with none, but your other bids held up, so they trust you a little more.` : `You bid ${none} with none, and now everyone has seen your bill. They trust you less.`;
+        return up ? 'You held what you bid, so they trust you more.' : `You held only one of the ${one} you bid, so they trust you a little less.`;
+    }
+
     // How each player is known for challenging: 0 = picks their spots, 1 = challenges even when they had a comfortable raise.
     // Judged after a count, when every bill is face up.
     function updatePress(press, hand) {
@@ -231,5 +245,5 @@
         return s;
     }
 
-    return { DIGITS, TUNE, PRESS, STYLES, LEVELS, styleAt, mulberry32, dealBill, countOf, beats, Hand, seating, cover, atLeast, handOdds, calledChance, decide, updateRep, updatePress };
+    return { DIGITS, TUNE, PRESS, STYLES, LEVELS, styleAt, mulberry32, dealBill, countOf, beats, Hand, seating, cover, atLeast, handOdds, calledChance, decide, updateRep, trustOf, trustWhy, updatePress };
 });

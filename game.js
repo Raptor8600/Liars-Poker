@@ -322,7 +322,7 @@
         $('hudPnl').innerHTML = `Your cash: <b>${pile(0)}</b> ${diff(S.pnl[0])}`;
         $('seats').innerHTML = H.order.map(i => [CAST[i], i]).map(([c, i]) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i && !S.drawing && !S.unspun ? 'turn' : ''}"><div class="name"><button class="who" aria-label="About ${c.name}: ${c.type}">${badge(i)}${c.name}</button>${bulb(i)}</div><div class="job">${c.job}</div><div class="type">${c.type}</div><div class="pl"><span>Cash</span> <b>${pile(i)}</b> ${diff(S.pnl[i])}</div>
             <div class="said">${S.said[i] ? `<span class="${S.said[i] === 'Challenge' ? 'ch' : ''}">${S.said[i]}</span>` : ''}</div><div class="tell">${S.tell[i] || `<span class="stand-in">${c.type}</span>`}</div>${billHTML(i, open || S.open.has(i), hit)}</div>` : '').join('');
-        $('me').innerHTML = billHTML(0, true, open || S.open.has(0) ? hit : -1) + `<div class="till">${badge(0)}${bulb(0)}<span>Your cash</span> <b>${pile(0)}</b> ${S.pnl[0] ? `<small>${cash(S.pnl[0])} so far</small>` : ''}</div><div class="cap">${lineUp()}</div>`;
+        $('me').innerHTML = billHTML(0, true, open || S.open.has(0) ? hit : -1) + `<div class="plates ${trustOn() ? 'both' : ''}"><div class="till">${badge(0)}${bulb(0)}<span class="yours"><span class="long">Your cash</span><span class="short">Cash</span></span> <b>${pile(0)}</b> ${S.pnl[0] ? `<small>${cash(S.pnl[0])} so far</small>` : ''}</div>${trustMeter()}</div><div class="cap">${lineUp()}</div>`;
         $('boardLabel').textContent = !b ? 'No bid yet' : b.by === 0 ? (b.rebid ? 'You raised your own bid' : 'You bid') : `${CAST[b.by].name} ${b.rebid ? 'raised their own bid' : 'bid'}`;
         $('boardBid').textContent = b ? cap(say(b.q, b.d)) : '—';
         $('boardSub').textContent = S.drawing === 'seats' ? 'Changing seats' : S.drawing ? 'Spinning for who opens' : S.unspun ? 'Nobody has opened yet' : !b ? `${CAST[H.turn].name} open${H.turn ? 's' : ''}${S.hand === 1 ? ', drawn at random' : " (made the last bid)"}` : H.phase === 'rebid' ? 'Everyone challenged' : `${H.challenges} of ${N - 1} have challenged`;
@@ -333,6 +333,13 @@
         $('log').scrollTop = 1e6;
         renderNotes(); renderControls();
         if (fresh) { fresh = false; if (FX.on()) FX.deal(H.order.map((_, k) => H.after(H.turn, k))); else play('paper'); }
+    }
+    // How far the traders believe your bids: S.rep[0], the score they really use. The walkthrough adds it in the last hand.
+    const trustOn = () => !S.lesson || !!S.meter;
+    function trustMeter() {
+        if (!trustOn()) return '';
+        const t = LP.trustOf(S.rep[0]);
+        return `<div id="trust" class="trust ${t.label.split(' ')[0].toLowerCase()}" role="img" aria-label="Table's trust in you: ${t.label}" title="How much the traders believe your bids. It moves after each count."><span class="long">Table's trust in you</span><span class="short">Trust</span><span class="bar"><i style="width:${t.pct}%"></i></span><b><span class="long">${t.label}</span><span class="short">${t.label.replace('Known b', 'B').replace(' yet', '')}</span></b></div>`;
     }
     const atRisk = x => S.tears ? Math.min(x, cashOf(0)) : x;
     function renderControls() {
@@ -407,11 +414,11 @@
         const allIn = Math.abs(r.pay[0]) < full;
         const before = CAST.map((c, i) => cashOf(i)); r.pay.forEach((x, i) => { S.pnl[i] += x; });
         S.shown.forEach(s => { const n = S.notes[s.p + s.habit] ??= { n: 0, held: 0 }; n.n++; n.held += s.held; });
-        LP.updateRep(S.rep, H); if (S.press) LP.updatePress(S.press, H);
+        const trusted = S.rep[0]; LP.updateRep(S.rep, H); if (S.press) LP.updatePress(S.press, H);
         const knew = S.known; S.known = !!S.press && S.press[0] > LP.PRESS.from; S.opener = b.by;
         const p = LP.handOdds(me, N, b.q, b.d), won = r.pay[0] > 0, sound = mine ? p >= 0.5 : p < 0.5;
         S.sound += sound; if (won && !sound) S.lucky++;
-        play(won ? 'kaching' : 'shut'); render(true); FX.pay(r.pay, b.by, before, CAST.map((c, i) => cashOf(i)), dollars);
+        play(won ? 'kaching' : 'shut'); render(true); FX.pay(r.pay, b.by, before, CAST.map((c, i) => cashOf(i)), dollars); if (trustOn()) FX.trust(LP.trustOf(trusted).pct);
         $('boardLabel').textContent = `${mine ? 'You' : CAST[b.by].name} bid ${say(b.q, b.d)}`;
         $('boardBid').textContent = `${r.total} on the table`; $('boardSub').textContent = r.good ? 'The bid is good' : 'The bid falls short';
         const what = mine ? `From your bill alone, your bid was ${pct(p)} to be good.` : `From your bill alone, the bid you challenged was ${pct(p)} to be good.`;
@@ -435,7 +442,7 @@
         const next = S.tears && !broke ? CAREER.tearsStake(S.hand + 1) : S.stake, steps = next > S.stake ? `<p class="spotted"><b>The stake doubles next hand,</b> to ${dollars(next)} per opponent. ${cashOf(0) > (N - 1) * next ? `A lost bid will cost ${dollars((N - 1) * next)}` : 'One lost bid can take everything you have'}. You have ${pile(0)}.</p>` : '';
         const fresh = S.lesson || !S.counts ? [] : keepScore(r, p, last);
         $('controls').hidden = true; $('debrief').hidden = false;
-        $('debrief').innerHTML = `<h2>${won ? 'You collect' : 'You pay'} <span class="${tone(r.pay[0])}">$${Math.abs(r.pay[0]).toLocaleString('en-US')}</span>. You now have ${pile(0)}</h2>${earned(fresh)}<p>${what} ${verdict}${bluffed}</p>${steps}${spotted}
+        $('debrief').innerHTML = `<h2>${won ? 'You collect' : 'You pay'} <span class="${tone(r.pay[0])}">$${Math.abs(r.pay[0]).toLocaleString('en-US')}</span>. You now have ${pile(0)}</h2>${earned(fresh)}<p>${what} ${verdict}${bluffed}</p>${trustOn() ? `<p class="spotted"><b>Trust: ${LP.trustOf(S.rep[0]).label}.</b> ${LP.trustWhy(H, 0, trusted, S.rep[0])}</p>` : ''}${steps}${spotted}
             <div id="pay"><p><b>Who pays:</b> ${flow}${short}</p><table><thead><tr><th>Trader</th><th>This hand</th><th>Cash now</th></tr></thead><tbody>${pay}</tbody></table></div>
             <div class="scroll"><table><thead><tr><th>Bidder</th><th>Bid</th><th>They held</th><th>Odds from their bill</th><th>On the table</th></tr></thead><tbody>${rows}</tbody></table></div>
             <p class="note">Odds count one bill only. They ignore anything learned from other bids.${last || S.lesson ? '' : ` ${cap(first(b.by))} made the last bid, so ${first(b.by)} open${b.by ? 's' : ''} the next hand.`}</p><div class="row actions">${S.tears && !broke ? `<button id="cashBtn">Cash out ${pile(0)}</button>` : ''}<button id="nextBtn" class="primary">${last ? 'See the final tally' : 'Next hand'}</button></div>`;
@@ -565,7 +572,8 @@
             countBills(() => { showdown(); coach(text, L.i + 1, x.beats.length, b); });
             return;
         }
-        render(); if (b.ai) { if (b.ai.type === 'bid') pull(b.ai.p, lit); else FX.challenge(b.ai.p); }
+        const alone = b.meter && FX.on() ? FX.whereTill() : null; if (b.meter) S.meter = true;
+        render(); if (alone) FX.meterIn(alone); if (b.ai) { if (b.ai.type === 'bid') pull(b.ai.p, lit); else FX.challenge(b.ai.p); }
         spot(b.ai ? (b.ai.type === 'challenge' ? '.board' : `#seat${b.ai.p}`) : b.spot);
         coach(text, L.i + 1, x.beats.length, b);
     }

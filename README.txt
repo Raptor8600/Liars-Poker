@@ -64,6 +64,7 @@ Edit them in lesson.js; the percentages are calculated from the bills.
 AI
 Each trader sees only their own bill and the public bidding. They estimate what
 others hold from their bids, trust proven bluffers less, and bluff in their own style.
+The Trust meter by your cash shows that same score for you (trustOf in engine.js).
 They also notice anyone who challenges when they had a comfortable raise, and
 answer with fewer bluffs and more true bids (updatePress in engine.js).
 

@@ -188,3 +188,10 @@ button { touch-action:manipulation; } /* quick taps on + and − shouldn't zoom 
 @media (max-width:350px) { .seat .name { font-size:.86rem; } .seat { padding-left:6px; padding-right:6px; } }
 @media (max-width:620px) { main { overflow-x:clip; } } /* flying cash never makes the page slide sideways */
 .mix { margin-top:8px; } .mix legend { font-size:.92rem; } .mix .seg button { width:auto; }
+/* Trust meter */
+.trust { position:relative; z-index:3; } .trust b { display:inline-block; }
+.plates { display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch; gap:8px; margin-top:10px; } .plates .till { margin:0; }
+.trust { --t:var(--brass); display:flex; align-items:center; gap:9px; padding:5px 14px; border-radius:6px; border:1px solid var(--brass); background:#241303; font-size:.88rem; white-space:nowrap; } .plates .short { display:none; }
+.trust .bar { width:84px; height:9px; border-radius:5px; background:#574130; overflow:hidden; } .trust .bar i { display:block; height:100%; background:var(--t); } .trust b { color:var(--t); }
+.trust.trusted { --t:var(--good); } .trust.mixed { --t:var(--amber); } .trust.doubted { --t:#ff9f5a; } .trust.known { --t:var(--bad); }
+@media (max-width:620px) { .plates { margin-top:6px; gap:6px; } .both .till { padding:1px 9px; } .both .till small { display:none; } .both .till .bulb { margin-right:6px; } .trust { padding:1px 8px; gap:6px; font-size:.78rem; } .both .long { display:none; } .both .short { display:inline; } .trust .bar { width:32px; height:8px; } }

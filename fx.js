@@ -196,5 +196,28 @@
         });
     }
 
-    root.FX = { set: o => { speed = o.speed; muted = o.muted; sound = o.sound; }, on, clear, wheel, whereSeats, reseat, deal, dealTime, showDollar, liftSerial, spin, spoke, challenge, litNow, goDark, turnOver, match, made, missed, pay, payTime };
+    /* ---------- the trust meter slides from its old level ---------- */
+    function trust(from) {
+        const i = document.querySelector('#trust .bar i'); if (!on() || !i || i.style.width === from + '%') return;
+        move(i, [{ width: from + '%' }, { width: i.style.width }], 700, { delay: 900, ease: 'ease-in-out' });
+        move(document.querySelector('#trust b'), [{ opacity: 0.2 }, { opacity: 1 }], 400, { delay: 1300 });
+    }
+
+    // Walkthrough: the meter shows up large over the table, fills, then shrinks into its place while the cash slides over
+    const whereTill = () => centre(seatOf(0));
+    function meterIn(was) {
+        const el = document.getElementById('trust'), bar = el && el.querySelector('.bar i'); if (!on() || !bar) return;
+        const [x, y] = centre(el), [bx, by] = centre(document.querySelector('.board')), wide = Math.min(1.9, table().clientWidth * 0.84 / el.offsetWidth);
+        const at = (s, up = 0) => `translate(${bx - x}px,${by - y - up}px) scale(${s})`, OVER = 2300, FILL = 420, LAND = 1950;
+        move(el, [{ transform: at(wide * 0.7, -14), opacity: 0 }, { transform: at(wide * 1.04), opacity: 1, offset: 0.12 }, { transform: at(wide), offset: 0.17 }, { transform: at(wide), offset: 0.6, easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: 'scale(.95)', offset: 0.87 }, { transform: 'none' }], OVER, { ease: 'linear' });
+        move(bar, [{ width: '0%' }, { width: bar.style.width }], 620, { delay: FILL, ease: 'cubic-bezier(.3,.2,.4,1)' });
+        move(el.querySelector('b'), [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], 200, { delay: FILL + 640 });
+        const till = seatOf(0), now = centre(till);
+        move(till, [{ transform: `translate(${was[0] - now[0]}px,${was[1] - now[1]}px)` }, { transform: 'none' }], 560, { delay: OVER * 0.6, ease: 'cubic-bezier(.45,0,.25,1)' });
+        const hear = (name, t) => later(() => { if (el.isConnected) sound(name); }, t);
+        for (let k = 0; k < 6; k++) hear('peg', FILL + k * 100);
+        hear('lock', FILL + 650); hear('settle', LAND);
+    }
+
+    root.FX = { set: o => { speed = o.speed; muted = o.muted; sound = o.sound; }, on, clear, wheel, whereSeats, reseat, deal, dealTime, showDollar, liftSerial, spin, spoke, challenge, litNow, goDark, turnOver, match, made, missed, pay, payTime, trust, whereTill, meterIn };
 })(window);

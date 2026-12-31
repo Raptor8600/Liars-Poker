@@ -18,6 +18,7 @@
 
     // Beats: { say } = read and continue · { ai } = a trader moves, then explain · { you } = your move
     //        { wheel } = show `spin` while the wheel turns, then `say`. It always stops on the same opener here
+    //        { meter } = the trust meter joins the table
     //        { count } = turn the bills over · { after } = read on after the count · { quiz } = a quick check
     const hands = [
         {
@@ -108,8 +109,9 @@
             title: 'Hand 4: get caught', bills: D, opener: NED,
             beats: [
                 { spot: '#me', say: `A weak bill: eight different digits, nothing to build on, and <b>no 7s at all</b>. Weak bills are when you need to bluff. You have $560, and this hand will show you what a bluff can cost.` },
+                { meter: true, spot: '#trust', say: `<b>One last piece of the table: the Trust meter.</b> We kept it out until now to keep things simple. It shows how much the traders believe your bids, and it moves after each count, once everyone has seen your bill. You've mostly bid what you held, so you're <b>Trusted</b>. Now your table looks just like the real game.` },
                 { ai: { p: NED, type: 'bid', q: 3, d: 8 }, tell: 0, say: `Ned lost last hand, so he opens: three 8s. Very likely good, so a challenge won't earn you much.` },
-                { you: { type: 'bid', q: 4, d: 7 }, spot: '#controls', say: `<b>Now a pure bluff: bid four 7s, holding none.</b> It's only ${pc(odds(D, YOU, 4, 7))} to be true. But you pay only if <b>all four</b> traders challenge. If just one raises, you're off the hook and nobody learns you lied.` },
+                { you: { type: 'bid', q: 4, d: 7 }, spot: '#controls', say: `<b>Now a pure bluff: bid four 7s, holding none.</b> It's only ${pc(odds(D, YOU, 4, 7))} to be true. But you pay only if <b>all four</b> traders challenge. If just one raises, you're off the hook and it costs you nothing.` },
                 { ai: { p: ANITA, type: 'challenge' }, say: `Anita doesn't buy it. One light.` },
                 { ai: { p: VIC, type: 'challenge' }, say: `Neither does Vic. Two lights. Two more and it costs you $40.` },
                 { ai: { p: HAL, type: 'bid', q: 4, d: 9 }, tell: 0, say: `<b>Hal raises, and you got away with it.</b> He has two 9s and would rather bid them than argue. Your lie is gone from the board, and it cost you nothing.` },
@@ -120,7 +122,7 @@
                 { ai: { p: HAL, type: 'challenge' }, say: `Hal challenges. Last time he saved you. Not at this height.` },
                 { ai: { p: NED, type: 'challenge' }, say: `Four lights. You have to show your bill.` },
                 { count: true, say: `<b>${word(total(D, 7))[0].toUpperCase() + word(total(D, 7)).slice(1)} 7</b> on the whole table, and it isn't yours. You were the bidder, so you pay all four traders.` },
-                { after: true, spot: '#pay', say: `That's <b>−$40</b>: your $560 is now <b>$520</b>. There's a second cost. Everyone saw you had no 7s, so in a real game they'll trust your next bids less. That cuts both ways: once they think you're a liar, they'll doubt you when you're strong, and pay you for it.` },
+                { after: true, spot: '#trust', say: `That's <b>−$40</b>: your $560 is now <b>$520</b>. There's a second cost. Everyone saw you had no 7s, so your <b>Trust</b> fell from Trusted to <b>Mixed</b>, and your next bids will sway them less. Bids you can back up earn it back. It cuts both ways: once they think you're a liar, they'll doubt you when you're strong, and pay you for it.` },
                 { quiz: 'You hold no 4s. Which bluff is most likely to go unpunished?', options: [
                     ['A small one, early, that others are happy to raise', true, 'Right. A bluff is safest when somebody after you would rather bid than challenge.'],
                     ['A huge one, to scare everybody', false, 'That\'s what just happened. When nobody dares to raise, everybody challenges.'],
