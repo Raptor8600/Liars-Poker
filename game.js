@@ -23,7 +23,8 @@
     try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* private mode */ }
     CAREER.prepare(store);
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode */ } };
-    const play = name => { if (store.sound && store.volume > 0) SND.play(name); };
+    let quiet = false; // on while Previous replays the walkthrough behind the scenes
+    const play = name => { if (!quiet && store.sound && store.volume > 0) SND.play(name); };
     SND.setVolume(store.volume);
 
     // One moment per hand, over a single afternoon. Invented, in the spirit of the book: played at work, between trades.
@@ -175,13 +176,18 @@
         const over = e.q - (e.d > prev.d ? prev.q : prev.q + 1);
         return over > 0 ? `leaps ${over} past the smallest raise` : e.q === prev.q ? 'same count, higher digit' : 'one more';
     }
+    // The red bulb on a desk: on while that player has challenged the bid on the board. A raise clears them all.
+    function bulb(i) {
+        const from = H.log.map(e => e.type).lastIndexOf('bid'), on = H.log.some((e, k) => k > from && e.by === i && e.type === 'challenge');
+        return `<i class="bulb ${on ? 'on' : ''}" title="${on ? 'Has challenged this bid' : 'Lights up on a challenge'}"></i>`;
+    }
     function render(open) {
         const b = H.bid, hit = open || S.open.size ? b.d : -1;
         $('hudHand').textContent = S.lesson ? S.lesson.hands[S.hand - 1].title : S.daily ? `Daily no. ${CAREER.dayNumber(S.daily.key)}${S.daily.scored ? '' : ' (practice)'} · Hand ${S.hand} of ${HANDS}` : `Hand ${S.hand} of ${HANDS} · $${S.stake} per opponent`;
         $('hudPnl').innerHTML = `Your cash: <b>${pile(0)}</b> ${diff(S.pnl[0])}`;
-        $('seats').innerHTML = CAST.map((c, i) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i ? 'turn' : ''}"><div class="name">${c.name}</div><div class="job">${c.job}</div><div class="pl"><span>Cash</span> <b>${pile(i)}</b> ${diff(S.pnl[i])}</div>
+        $('seats').innerHTML = CAST.map((c, i) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i ? 'turn' : ''}"><div class="name"><span>${c.name}</span>${bulb(i)}</div><div class="job">${c.job}</div><div class="pl"><span>Cash</span> <b>${pile(i)}</b> ${diff(S.pnl[i])}</div>
             <div class="said">${S.said[i] ? `<span class="${S.said[i] === 'Challenge' ? 'ch' : ''}">${S.said[i]}</span>` : ''}</div><div class="tell">${S.tell[i]}</div>${billHTML(i, open || S.open.has(i), hit)}</div>` : '').join('');
-        $('me').innerHTML = billHTML(0, true, open || S.open.has(0) ? hit : -1) + `<div class="till"><span>Your cash</span> <b>${pile(0)}</b> ${S.pnl[0] ? `<small>${cash(S.pnl[0])} so far</small>` : ''}</div><div class="cap">${lineUp()}</div>`;
+        $('me').innerHTML = billHTML(0, true, open || S.open.has(0) ? hit : -1) + `<div class="till">${bulb(0)}<span>Your cash</span> <b>${pile(0)}</b> ${S.pnl[0] ? `<small>${cash(S.pnl[0])} so far</small>` : ''}</div><div class="cap">${lineUp()}</div>`;
         $('boardLabel').textContent = !b ? 'No bid yet' : b.by === 0 ? (b.rebid ? 'You raised your own bid' : 'You bid') : `${CAST[b.by].name} ${b.rebid ? 'raised their own bid' : 'bid'}`;
         $('boardBid').textContent = b ? cap(say(b.q, b.d)) : '—';
         $('boardSub').textContent = !b ? `${CAST[H.turn].name} open${H.turn ? 's' : ''}${S.hand === 1 ? ', drawn at random' : " (made the last bid)"}` : H.phase === 'rebid' ? 'Everyone challenged' : `${H.challenges} of ${N - 1} have challenged`;
@@ -229,6 +235,7 @@
     /* ---------- Showdown and debrief ---------- */
     // The bills turn over one at a time, starting left of the bidder, and a counter ticks up each match.
     function countBills(done) {
+        if (quiet) { CAST.forEach((c, i) => S.open.add(i)); done(); return; }
         const b = H.bid, order = Array.from({ length: N }, (_, k) => (b.by + 1 + k) % N); let total = 0, k = 0;
         const next = () => {
             if (k === N) { timer = setTimeout(done, PACE * 0.5); return; }
@@ -245,7 +252,7 @@
     }
     const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
     const flip = () => restart($('boardBid'), 'flip');
-    const pull = () => { restart($('lever'), 'pull'); flip(); };
+    const pull = () => { if (quiet) return; restart($('lever'), 'pull'); flip(); };
     function showdown() {
         const r = H.settle(S.stake), b = H.bid, me = H.bills[0], mine = b.by === 0;
         r.pay.forEach((x, i) => { S.pnl[i] += x; });
@@ -307,12 +314,33 @@
     }
 
     /* ---------- Walkthrough ---------- */
-    function startLesson() {
+    const solved = new Set(); // quizzes already answered, so going back never locks Continue again
+    function setLesson() {
+        pick = { q: 1, d: 0 };
         S = {
             rng: LP.mulberry32(1986), hand: 0, stake: 10, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: 0,
             habits: CAST.map(c => c.tells ? c.tells.slice() : null), notes: {}, sound: 0, lucky: 0, lies: 0, caught: 0, lesson: { hands: LESSON.hands, need: null, i: -1 }
         };
         S.habits[2] = [CAST[2].tells[1], CAST[2].tells[0], CAST[2].tells[2]]; // Vic grins when he has nothing
+    }
+    // Previous: replay the script quietly from the start to the step before, so the table, the cash and the note always agree.
+    function lessonBack() {
+        let hand = S.hand, i = S.lesson.i - 1;
+        if (i < 0) { if (hand === 1) return; hand--; i = S.lesson.hands[hand - 1].beats.length - 1; }
+        clearTimeout(timer); quiet = true;
+        try {
+            setLesson(); lessonHand();
+            while (S.hand < hand || S.lesson.i < i) {
+                const beats = S.lesson.hands[S.hand - 1].beats, you = beats[S.lesson.i].you;
+                if (you) { pick = { q: you.q || pick.q, d: you.d ?? pick.d }; act(0, you.type, you.q, you.d); }
+                else if (S.lesson.i + 1 < beats.length) lessonNext(); else lessonHand();
+            }
+        } finally { quiet = false; }
+        play('key'); coach(...S.lesson.note);
+        if (!$('coachBack').disabled) $('coachBack').focus({ preventScroll: true });
+    }
+    function startLesson() {
+        solved.clear(); setLesson();
         document.body.classList.add('lesson'); $('start').hidden = true; $('game').hidden = false; window.scrollTo(0, 0); lessonHand();
         if (getComputedStyle($('coach')).position !== 'fixed') window.scrollTo({ top: document.querySelector('.layout').getBoundingClientRect().top + window.scrollY - 10, behavior: 'instant' }); // the whole table fits from here
     }
@@ -337,7 +365,7 @@
         }
         if (b.you) resetPick();
         if (b.count) { // let the count play out, then explain it
-            spot(); $('coach').classList.add('idle'); $('coachGo').disabled = true; bringIn('.board', NEAR);
+            spot(); if (!quiet) { $('coach').classList.add('idle'); $('coachGo').disabled = $('coachBack').disabled = true; bringIn('.board', NEAR); }
             countBills(() => { showdown(); coach(text, L.i + 1, x.beats.length, b); });
             return;
         }
@@ -356,20 +384,21 @@
     }
     const NEAR = [['.table', '#controls'], ['.board', '#me', '#controls'], ['.table'], ['#seats', '.board'], ['.board', '#me']];
     function coach(html, i, n, b) {
+        S.lesson.note = [html, i, n, b]; if (quiet) return;
         const last = i === n, end = last && S.hand === S.lesson.hands.length;
         $('coach').hidden = false; $('coach').classList.remove('idle');
-        $('coach').innerHTML = `<div class="step"><span>Step ${i} of ${n}</span><span>Your cash: ${pile(0)}</span></div><p>${html}</p>${b.quiz ? `<div class="quiz">${b.options.map((o, k) => `<button data-k="${k}">${o[0]}</button>`).join('')}</div><p class="reply" role="status"></p>` : ''}<div class="row">${b.you ? '' : end ? '<button id="coachGo">Play a real game</button><button id="coachAgain" class="plain">Replay the walkthrough</button>' : `<button id="coachGo">${last ? 'Next hand' : 'Continue'}</button>`}<button id="coachQuit" class="plain">${end ? 'Back to the menu' : 'Leave walkthrough'}</button></div>`;
+        $('coach').innerHTML = `<div class="step"><span>Step ${i} of ${n}</span><span>Your cash: ${pile(0)}</span></div><p>${html}</p>${b.quiz ? `<div class="quiz">${b.options.map((o, k) => `<button data-k="${k}">${o[0]}</button>`).join('')}</div><p class="reply" role="status"></p>` : ''}<div class="row">${b.you ? '' : end ? '<button id="coachGo">Play a real game</button><button id="coachAgain" class="plain">Replay the walkthrough</button>' : `<button id="coachGo">${last ? 'Next hand' : 'Continue'}</button>`}<button id="coachBack" class="plain" ${i === 1 && S.hand === 1 ? 'disabled' : ''}>Previous</button><button id="coachQuit" class="plain">${end ? 'Back to the menu' : 'Leave walkthrough'}</button></div>`;
         if ($('coachGo')) { $('coachGo').onclick = end ? () => { $('coach').hidden = true; newGame(); } : last ? lessonHand : lessonNext; $('coachGo').focus({ preventScroll: true }); }
         if (b.quiz) { // Continue unlocks on the right answer; wrong ones explain why and let you retry
-            $('coachGo').disabled = true;
+            $('coachGo').disabled = !solved.has(b);
             $('coach').querySelectorAll('.quiz button').forEach(q => { q.onclick = () => {
                 const [, right, reply] = b.options[+q.dataset.k];
                 $('coach').querySelector('.reply').textContent = reply; q.classList.add(right ? 'right' : 'wrong'); play(right ? 'tally' : 'key');
-                if (right) { $('coach').querySelectorAll('.quiz button').forEach(z => { z.disabled = true; }); $('coachGo').disabled = false; $('coachGo').focus({ preventScroll: true }); }
+                if (right) { solved.add(b); $('coach').querySelectorAll('.quiz button').forEach(z => { z.disabled = true; }); $('coachGo').disabled = false; $('coachGo').focus({ preventScroll: true }); }
             }; });
         }
         if ($('coachAgain')) $('coachAgain').onclick = startLesson;
-        $('coachQuit').onclick = leave;
+        $('coachBack').onclick = lessonBack; $('coachQuit').onclick = leave;
         const at = document.querySelector('.spot');
         if (at) bringIn('.spot', NEAR);
     }
