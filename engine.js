@@ -1,4 +1,4 @@
-/* Liar's Poker engine: rules, odds and AI. No DOM, so it runs in the browser and in Node tests. */
+/* Liar's Poker engine: rules, odds, and AI. No DOM, so it runs in the browser and in Node tests. */
 (function (root, make) {
     if (typeof module === 'object' && module.exports) module.exports = make();
     else root.LP = make();
@@ -205,10 +205,12 @@
         const label = rep === 1 ? 'No read yet' : rep >= 1.05 ? 'Trusted' : rep >= 0.8 ? 'Mixed' : rep >= 0.55 ? 'Doubted' : 'Known bluffer';
         return { label, pct: Math.round(100 * (rep - 0.1) / 1.3) };
     }
+    // "5s", "5s and 7s", "5s, 7s, and 8s"
+    const list = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
     // Why player p's score moved in this hand
     function trustWhy(hand, p, before, after) {
         const digits = [...new Set(hand.log.filter(e => e.type === 'bid' && e.by === p).map(e => e.d))], up = after > before;
-        const held = k => digits.filter(d => countOf(hand.bills[p], d) === k).map(d => d + 's').join(' and '), none = held(0), one = held(1);
+        const held = k => list(digits.filter(d => countOf(hand.bills[p], d) === k).map(d => d + 's')), none = held(0), one = held(1);
         if (!digits.length) return 'You didn\'t bid, so the table\'s trust in you hasn\'t moved.';
         if (none) return up ? `You bid ${none} with none, but your other bids held up, so they trust you a little more.` : `You bid ${none} with none, and now everyone has seen your bill. They trust you less.`;
         return up ? 'You held what you bid, so they trust you more.' : `You held only one of the ${one} you bid, so they trust you a little less.`;

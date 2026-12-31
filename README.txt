@@ -20,9 +20,9 @@ A wheel shows the random first opener (always Hal in the walkthrough); later han
 start with the last bidder.
 
 DIFFICULTY
-Easy, Normal or Hard in regular games (LEVELS in engine.js). The daily, No Tears and
+Easy, Normal, or Hard in regular games (LEVELS in engine.js). The daily, No Tears, and
 the walkthrough are always Normal. A player who follows the in-game tip averages
-about +0.5 stakes a hand on Easy, +0.16 on Normal and -0.09 on Hard. Re-check with
+about +0.5 stakes a hand on Easy, +0.16 on Normal, and -0.09 on Hard. Re-check with
 node tests/levels.js.
 
 HOUSE RULES (the book does not spell these out)
@@ -52,7 +52,7 @@ NO TEARS
 No last hand. $500 to start, $10 per opponent, doubling every ten hands. Cash out
 after any hand, or play until you're broke (score $0). You can't win or lose more
 than you have. Saved after every hand; each hand's deal is fixed, so reloading
-doesn't change it. Best game results are kept in stakes, so $1, $10 and $100 compare.
+doesn't change it. Best game results are kept in stakes, so $1, $10, and $100 compare.
 Option: the traders change seats every hand (seating in engine.js). You keep your
 chair, and the bills are the same either way.
 
@@ -69,9 +69,9 @@ They also notice anyone who challenges when they had a comfortable raise, and
 answer with fewer bluffs and more true bids (updatePress in engine.js).
 
 FILES
-engine.js  rules, odds and AI (no page code)
-game.js    table, controls, debrief and walkthrough
-career.js  daily deals, streaks, career record and achievements
+engine.js  rules, odds, and AI (no page code)
+game.js    table, controls, debrief, and walkthrough
+career.js  daily deals, streaks, career record, and achievements
 fx.js      movement: the deal, the spinning board, the count, the money
 sound.js   mechanical sounds, made in code (no audio files)
 lesson.js  the walkthrough's hands and text

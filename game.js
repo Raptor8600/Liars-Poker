@@ -34,7 +34,7 @@
     const SCENES = [
         ['2:05', 'The phones have gone quiet. Vic turns his chair around and pulls a dollar from his pocket.'],
         ['2:12', 'A salesman leans over to watch. Nobody explains the rules to him.'],
-        ['2:20', 'Hal takes a call, sells some Treasuries and hangs up without putting down his bill.'],
+        ['2:20', 'Hal takes a call, sells some Treasuries, and hangs up without putting down his bill.'],
         ['2:31', 'Somebody\'s lunch arrives, two hours late. Vic eats half of it.'],
         ['2:40', 'Anita is working out odds on the back of a trade ticket.'],
         ['2:52', 'Prices jump on the screens. Everyone looks up, then back down at their dollars.'],
@@ -473,7 +473,7 @@
     const shoutout = () => `<div class="support">${$('support').innerHTML}</div>`; // the same box as the start screen
     function finishTears() {
         const left = cashOf(0), t = store.tears; play(left > START * CAREER.TEARS.stake ? 'kaching' : 'shut');
-        $('scene').innerHTML = left ? '<b>Time to go.</b> You fold the dollar bill into your wallet and get your coat. Vic says you\'re leaving too early.' : '<b>No tears.</b> You turn out your pockets, shake hands around the desk and walk to the elevator. Nobody whines. That\'s the rule.';
+        $('scene').innerHTML = left ? '<b>Time to go.</b> You fold the dollar bill into your wallet and get your coat. Vic says you\'re leaving too early.' : '<b>No tears.</b> You turn out your pockets, shake hands around the desk, and walk to the elevator. Nobody whines. That\'s the rule.';
         $('debrief').innerHTML = `<h2>${left ? `You walk away with <span class="${tone(left - START * CAREER.TEARS.stake)}">${pile(0)}</span>` : '<span class="bad">You\'re broke</span>'} after ${S.hand} hand${S.hand === 1 ? '' : 's'}</h2>${earned(S.closing || [])}
             <p>You sat down with ${dollars(START * CAREER.TEARS.stake)}. The most you had was ${dollars(Math.max(S.top || 0, START * CAREER.TEARS.stake))}, and the stake reached ${dollars(S.stake)} per opponent.</p>
             <p>The odds from your bill were on your side in ${S.sound} of ${S.hand} counts. ${S.lies ? `You bluffed ${S.lies} time${S.lies === 1 ? '' : 's'} and were caught ${S.caught}.` : 'You never bid a digit you had none of.'}</p>
@@ -504,7 +504,7 @@
         };
         S.habits[2] = [CAST[2].tells[1], CAST[2].tells[0], CAST[2].tells[2]]; // Vic grins when he has nothing
     }
-    // Previous: replay the script quietly from the start to the step before, so the table, the cash and the note always agree.
+    // Previous: replay the script quietly from the start to the step before, so the table, the cash, and the note always agree.
     function lessonBack() {
         let hand = S.hand, i = S.lesson.i - 1;
         if (i < 0) { if (hand === 1) return; hand--; i = S.lesson.hands[hand - 1].beats.length - 1; }

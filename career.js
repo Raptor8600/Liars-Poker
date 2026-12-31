@@ -1,4 +1,4 @@
-/* The daily game, career record and achievements. Plain data in, plain data out: no page code, so Node can test it. */
+/* The daily game, career record, and achievements. Plain data in, plain data out: no page code, so Node can test it. */
 (function (root, make) {
     if (typeof module === 'object' && module.exports) module.exports = make();
     else root.CAREER = make();
@@ -119,7 +119,7 @@
         return `💵 Liar's Poker · Daily #${dayNumber(key)}\n${x > 0 ? '+' : x < 0 ? '−' : ''}${usd(x)}${squares}${streak > 1 ? ` · 🔥${streak}-day streak` : ''}\n${LINK}`;
     }
     const shareTears = (cash, hands) => `💵 Liar's Poker · No Tears\n${cash ? `Walked away with ${usd(cash)}` : 'Went broke'} after ${hands} hand${hands === 1 ? '' : 's'}${cash ? '' : '. No tears.'}\n${LINK}`;
-    // Clears everything earned or counted. Settings such as the stake, the clock and the volume stay.
+    // Clears everything earned or counted. Settings such as the stake, the clock, and the volume stay.
     function reset(store) {
         for (const k of Object.keys(EMPTY)) delete store[k];
         delete store.bestStakes; delete store.bestLevel; store.games = 0; store.best = null;

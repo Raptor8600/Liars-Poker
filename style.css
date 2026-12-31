@@ -148,7 +148,7 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 @media (max-width:900px) { .start { grid-template-rows:none; } .start .setup { grid-row:auto; order:1; } .story { order:2; margin-top:14px; } }
 @media (max-width:620px) { .scene { min-height:4.4em; font-size:.94rem; margin-bottom:6px; } }
 .tip { max-width:62ch; margin:8px auto 0; padding:7px 12px; border-left:3px solid var(--amber); background:rgba(0,0,0,.25); border-radius:4px; text-align:left; color:var(--text); } .tip b { color:var(--amber); }
-/* Daily, record and achievements */
+/* Daily, record, and achievements */
 .record { display:flex; gap:12px; align-items:center; justify-content:space-between; } .record .note { margin:0; } .record button { margin-left:auto; white-space:nowrap; }
 .facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; margin:0 0 18px; } .facts div { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); } .facts dt { color:var(--muted); } .facts dd { margin:0; font:700 1rem var(--mono); text-align:right; }
 .tags { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .tags li { padding:9px 12px; border:1px dashed #6b5039; border-radius:6px; color:var(--muted); } .tags b, .tags span { display:block; } .tags b { color:var(--text); } .tags span { font-size:.88rem; line-height:1.4; } .tags em { font:700 .78rem var(--mono); }
@@ -160,7 +160,7 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 .support a { flex:0 1 auto; padding:9px 16px; border:1px solid var(--brass); border-radius:6px; color:var(--amber); font-weight:600; text-decoration:none; } .support a:hover { background:rgba(255,181,71,.12); } .support a:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
 .start .support { grid-column:1 / -1; order:3; margin-top:18px; } .debrief .support { margin:14px 0; }
 .reset { margin:14px 0; } .reset p { margin:0 0 10px; } .reset .note { margin:8px 0 0; } .reset .note:empty { display:none; } #resetAsk { border:1px solid #9b4630; border-radius:8px; padding:12px; } #resetBtn, .danger { border-color:#9b4630; color:#f0b7a3; }
-/* Personalities, turn order and the wheel */
+/* Personalities, turn order, and the wheel */
 .seat { cursor:pointer; } .who { all:unset; cursor:pointer; font-weight:700; } .who:hover { text-decoration:underline; } .who:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
 .seat .type { color:var(--amber); font-size:.82rem; line-height:1.3; } .stand-in { display:none; }
 .ord { display:inline-block; width:1.45em; height:1.45em; margin-right:6px; border-radius:50%; background:var(--brass); color:#241303; font:700 .74rem/1.45em var(--mono); text-align:center; vertical-align:2px; } .till .ord { background:#241303; color:#f3c066; }

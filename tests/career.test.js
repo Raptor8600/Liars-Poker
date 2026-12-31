@@ -1,4 +1,4 @@
-// Daily numbering, streaks, saves and achievements. Run: node tests/career.test.js
+// Daily numbering, streaks, saves, and achievements. Run: node tests/career.test.js
 const assert = require('assert'), C = require('../career.js'), LP = require('../engine.js');
 const fresh = () => C.prepare({ games: 0, best: null }), g10 = () => Object.assign(C.newGame(), { hands: 10 }), ids = l => l.map(b => b.id);
 const play = (s, day, me = 10) => C.addGame(s, g10(), [me, 0, 0, 0, -me], 10, false, day);
