@@ -19,6 +19,8 @@ HOUSE RULES (the book does not spell these out)
 - The last bidder opens the next hand
 - 0 is the lowest digit (other rule sets rank it highest, as a ten)
 - Optional: a bidder everyone challenges may raise their own bid once
+- Optional: a 20-second turn clock. Out of time means you challenge, or your set bid
+  goes in if you're opening. Not in the daily or the walkthrough
 
 STORY
 The start screen tells the book's story in our own words. The setting follows it:

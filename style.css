@@ -46,6 +46,8 @@ fieldset { border:0; padding:0; margin:0; min-width:0; } legend { font-weight:60
 .digits { display:flex; gap:4px; flex-wrap:wrap; justify-content:center; } .digits button { min-width:42px; padding:6px; font:700 1.1rem var(--mono); } .digits .on { background:var(--paper); color:var(--ink); }
 .odds { text-align:center; color:var(--muted); font-size:.92rem; margin:10px 0; } .odds b { color:var(--text); }
 .actions button { min-width:150px; }
+/* The review and the odds can both run long, so their buttons stay pinned to the bottom of the screen until you reach the end */
+.debrief > .actions, body:not(.lesson) .controls > .actions { position:sticky; bottom:0; z-index:3; margin:10px -16px -12px; padding:10px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--wood); border-top:1px solid var(--line); border-radius:0 0 14px 14px; }
 .debrief { margin:0; } .debrief h2 { margin:0 0 4px; } .debrief .scroll { overflow-x:auto; }
 table { border-collapse:collapse; width:100%; font-size:.9rem; margin:12px 0; } th,td { text-align:left; padding:6px 10px 6px 0; border-bottom:1px solid var(--line); } th { color:var(--muted); font-weight:600; } td.n { font-family:var(--mono); }
 .good { color:var(--good); } .bad { color:var(--bad); }
@@ -122,6 +124,10 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 .till { width:fit-content; margin:10px auto 0; padding:5px 18px; border-radius:6px; border:1px solid #2c1a08; background:linear-gradient(180deg,#e2b866,#b07d30 60%,#94651f); color:#241303; box-shadow:inset 0 1px 0 rgba(255,240,200,.6),0 3px 8px rgba(0,0,0,.4); text-align:center; }
 .till b { font:700 1.35rem var(--mono); margin:0 4px; } .till small { font-size:.85rem; font-weight:600; }
 .coach .step { display:flex; justify-content:space-between; gap:12px; }
+.clock { display:grid; grid-template-columns:1fr 2.6em; gap:2px 10px; align-items:center; margin-bottom:10px; } .clock[hidden] { display:none; }
+.clock span { height:8px; border-radius:4px; background:#150d07; border:1px solid var(--line); overflow:hidden; } .clock i { display:block; height:100%; width:0; background:var(--amber); }
+.clock b { font:700 1rem/1.2 var(--mono); min-height:1.2em; text-align:right; } .clock em { grid-column:1 / -1; min-height:1.4em; font-size:.88rem; line-height:1.4; color:var(--muted); text-align:center; }
+.clock.low i { background:#ff4a38; } .clock.low b { color:var(--bad); }
 .risk { margin-top:4px; } .risk b { color:var(--amber); } .pl small, #hudPnl small { font-size:.85em; }
 /* Walkthrough notes keep one place and size, so nothing moves on Continue: right-hand column when there's room, docked to the bottom when not */
 .coach[hidden] { display:none; } .coach > .row { margin-top:auto; padding-top:10px; } .coach.idle > p, .coach.idle .quiz { opacity:.55; }

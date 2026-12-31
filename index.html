@@ -22,7 +22,7 @@
 <link rel="icon" href="favicon.png" sizes="48x48" type="image/png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.4">
+<link rel="stylesheet" href="style.css?v=2.5">
 </head>
 <body>
 <div class="ticker" aria-hidden="true"><div id="tape"></div></div>
@@ -62,6 +62,9 @@
     <fieldset><legend>Odds helper</legend><div class="seg" data-opt="odds">
       <button data-v="1">Show the odds</button><button data-v="0">Do it in my head</button></div>
       <p class="note">This one applies to the daily and No Tears too.</p></fieldset>
+    <fieldset><legend>Turn clock</legend><div class="seg" data-opt="clock">
+      <button data-v="0">No clock</button><button data-v="1">20 seconds</button></div>
+      <p class="note">Run out of time and you challenge automatically. If there's nothing to challenge, the bid you have set goes in. Used in regular games and No Tears, never in the daily or the walkthrough.</p></fieldset>
     </div></details></div>
     <div class="learn"><div class="pair"><button id="dailyBtn"></button><button id="dailyShare" hidden></button></div><p class="note" id="dailyNote"></p></div>
     <div class="learn"><div class="pair"><button id="tearsBtn"></button><button id="tearsCash" hidden></button></div><p class="note" id="tearsNote"></p></div>
@@ -100,6 +103,7 @@
       </svg></div>
     </div>
       <div id="controls" class="controls panel">
+        <div id="clock" class="clock" role="timer" hidden><span><i></i></span><b></b><em></em></div>
         <div class="row">
           <div class="qty"><button id="qDown" aria-label="Fewer">−</button><output id="qOut"></output><button id="qUp" aria-label="More">+</button></div>
           <div id="digits" class="digits" role="group" aria-label="Digit"></div>
@@ -141,6 +145,8 @@
   <p>Challenge everything and the table notices. If you keep challenging when you had a comfortable raise, the traders stop bluffing and let you pay for bids that are true. Mix in some raises and they forget.</p>
   <h3>Bidder may raise once</h3>
   <p>An optional rule you can switch on before a game. Normally, when everyone challenges a bid, the bills are counted. With this on, the bidder first gets a choice: count now, or raise their own bid one time. A raise wipes the challenges and everyone decides again. If they all challenge the new bid too, the bills are counted.</p>
+  <h3>Turn clock</h3>
+  <p>An optional setting under Table options that gives you 20 seconds a turn. Run out and you challenge, because that risks one stake instead of four. If you're opening, the bid you have set goes in, and if you're deciding whether to raise your own bid, the bills are counted. The clock stops while these rules are open.</p>
   <h3>Bluffing</h3>
   <p>You may bid any digit, whether you hold it or not. With 5 6 5 7 7 5 2 1 you could open with three 1s: it hides your 5s, and someone may believe you and bid 1s too high. A bluff only costs you if everyone challenges it, so small, early bluffs are the safest. Once a hand is counted everyone sees every bill, and the traders trust proven bluffers less.</p>
   <h3>From the book, and not</h3>
@@ -157,11 +163,11 @@
   <p class="note">Saved in this browser only. The walkthrough and daily replays don't count.</p>
   <form method="dialog"><button class="primary">Close</button></form>
 </dialog>
-<script src="engine.js?v=2.4"></script>
-<script src="lesson.js?v=2.4"></script>
-<script src="sound.js?v=2.4"></script>
-<script src="career.js?v=2.4"></script>
-<script src="fx.js?v=2.4"></script>
-<script src="game.js?v=2.4"></script>
+<script src="engine.js?v=2.5"></script>
+<script src="lesson.js?v=2.5"></script>
+<script src="sound.js?v=2.5"></script>
+<script src="career.js?v=2.5"></script>
+<script src="fx.js?v=2.5"></script>
+<script src="game.js?v=2.5"></script>
 </body>
 </html>

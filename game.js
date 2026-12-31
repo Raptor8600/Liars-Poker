@@ -19,7 +19,7 @@
     const diff = x => x ? `<small class="${tone(x)}">${cash(x)}</small>` : '';
     const tone = x => x > 0 ? 'good' : x < 0 ? 'bad' : '';
 
-    let store = { stake: 10, rebid: 0, odds: 1, sound: 1, volume: 0.8, games: 0, best: null };
+    let store = { stake: 10, rebid: 0, odds: 1, clock: 0, sound: 1, volume: 0.8, games: 0, best: null };
     try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* private mode */ }
     CAREER.prepare(store);
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode */ } };
@@ -74,7 +74,7 @@
         $('stakeNote').textContent = `Everyone sits down with ${dollars(START * store.stake)}. A bidder wins or loses ${dollars(4 * store.stake)} when the bills are counted.`;
         $('record').textContent = store.games ? `${store.games} game${store.games === 1 ? '' : 's'} finished. Best result: ${bestGame()}.` : '';
         // One line that says what's set, so the options can stay closed
-        $('optSummary').textContent = [`$${store.stake} per opponent`, store.rebid ? 'bidder may raise once' : 'count when everyone challenges', store.odds ? 'odds shown' : 'odds hidden'].join(', ');
+        $('optSummary').textContent = [`$${store.stake} per opponent`, store.rebid ? 'bidder may raise once' : 'count when everyone challenges', store.odds ? 'odds shown' : 'odds hidden', ...(store.clock ? ['20-second clock'] : [])].join(', ');
         renderDaily(); renderTears(); renderSound();
     }
     /* ---------- Daily game and career record ---------- */
@@ -145,7 +145,7 @@
         if (!daily || !daily.key) daily = null; // buttons pass their click event
         const seed = daily ? CAREER.seed(daily.key, 0) : late ? CAREER.seed(`tears ${late.id}`, 0) : params.has('seed') ? +params.get('seed') : Math.floor(Math.random() * 2 ** 32), rng = LP.mulberry32(seed);
         S = {
-            rng, daily, tears: late && { id: late.id }, marks: '', press: Array(N).fill(0), buys: Array(N).fill(0), game: CAREER.newGame(), counts: !daily || daily.scored, oddsOff: !store.odds, hand: 0, stake: daily || late ? 10 : store.stake, rebid: daily || late ? 0 : store.rebid, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: Math.floor(rng() * N),
+            rng, daily, tears: late && { id: late.id }, marks: '', press: Array(N).fill(0), buys: Array(N).fill(0), game: CAREER.newGame(), counts: !daily || daily.scored, oddsOff: !store.odds, hand: 0, stake: daily || late ? 10 : store.stake, rebid: daily || late ? 0 : store.rebid, clock: !daily && !!store.clock, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: Math.floor(rng() * N),
             // habits[p] = [strong-bill habit, weak-bill habit, neutral habit]
             habits: CAST.map(c => c.tells ? shuffle(c.tells.slice(), rng) : null), notes: {}, sound: 0, lucky: 0, lies: 0, caught: 0
         };
@@ -153,7 +153,7 @@
         if (saved) Object.assign(S, JSON.parse(JSON.stringify(saved.state)), { hand: saved.hand });
         document.body.classList.remove('lesson'); $('start').hidden = true; $('game').hidden = false; nextHand();
     }
-    function leave() { clearTimeout(timer); FX.clear(); putDollarAway(); S = H = null; $('coach').hidden = true; document.body.classList.remove('lesson'); spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
+    function leave() { clearTimeout(timer); FX.clear(); putDollarAway(); stopClock(); S = H = null; $('coach').hidden = true; document.body.classList.remove('lesson'); spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
 
     function nextHand() {
         S.hand++;
@@ -169,6 +169,13 @@
         S.open = new Set();
         $('debrief').hidden = true; $('controls').hidden = false;
         if (S.tears) lateScene(S.hand); else scene(...SCENES[(S.hand - 1) % SCENES.length]); step(dealt());
+        if (S.hand > 1) backToTable();
+    }
+    // The review is long, so the next hand can start with the table off screen. Shows as much of it as fits above the buttons.
+    function backToTable() {
+        const box = q => document.querySelector(q).getBoundingClientRect(), low = box('#controls').bottom, SPARE = 90; // the odds take more lines on your turn
+        if (box('#me').top >= 0 && low <= window.innerHeight) return;
+        window.scrollBy({ top: Math.max(box('.table').top - 10, Math.min(low + SPARE - window.innerHeight, box('.board').top - 10)), behavior: 'instant' });
     }
 
     /* ---------- Turn loop ---------- */
@@ -176,12 +183,40 @@
     let fresh = false;
     const dealt = () => { fresh = true; return FX.dealTime(); };
     function step(wait = 0) {
-        clearTimeout(timer);
+        clearTimeout(timer); stopClock();
         if (S.lesson) return lessonNext(); // only your own moves come through here
         if (H.phase === 'done') { render(); timer = setTimeout(() => countBills(showdown), PACE); return; }
         if (H.turn === 0) resetPick();
         render();
-        if (H.turn !== 0) timer = setTimeout(aiMove, PACE + wait);
+        if (H.turn !== 0) timer = setTimeout(aiMove, PACE + wait); else if (S.clock) startClock(wait);
+    }
+    /* ---------- Turn clock: optional, and never in the daily or the walkthrough ---------- */
+    const LIMIT = 20, HURRY = ['Anita looks at her watch.', 'Vic says, "Any day now."', 'Hal drums his fingers on the desk.', 'Ned whispers, "Is it always this long?"'];
+    let clock = null, ranOut = false;
+    function startClock(wait) {
+        clock = { left: LIMIT * 1000, wait, last: performance.now(), hurry: HURRY[Math.floor(Math.random() * HURRY.length)] }; // not S.rng, so the deals stay the same with or without it
+        clock.id = setInterval(tick, 100); paintClock();
+    }
+    function stopClock() { if (clock) clearInterval(clock.id); clock = null; paintClock(); }
+    function tick() {
+        const now = performance.now(), gone = Math.min(1000, now - clock.last), before = Math.ceil(clock.left / 1000); clock.last = now;
+        if (document.hidden || $('help').open || $('career').open) return; // reading the rules or another tab doesn't cost you time
+        if (clock.wait > 0) { clock.wait -= gone; return; }
+        clock.left -= gone; const secs = Math.ceil(clock.left / 1000);
+        if (clock.left <= 0) return timeUp();
+        if (secs !== before && secs <= 5) play('notch');
+        paintClock();
+    }
+    function timeUp() {
+        stopClock(); if (!myTurn()) return;
+        if (H.phase === 'rebid') return act(0, 'count');
+        ranOut = true; if (H.bid) act(0, 'challenge'); else act(0, 'bid', pick.q, pick.d);
+    }
+    function paintClock() {
+        const el = $('clock'), secs = clock ? Math.ceil(clock.left / 1000) : 0;
+        el.hidden = !(S && S.clock); el.classList.toggle('low', !!clock && secs <= 5);
+        el.querySelector('i').style.width = clock ? `${100 * clock.left / (LIMIT * 1000)}%` : '0';
+        el.querySelector('b').textContent = clock ? `${secs}s` : ''; el.querySelector('em').textContent = clock && secs <= 10 ? clock.hurry : '';
     }
     function aiMove() {
         const p = H.turn, c = CAST[p];
@@ -198,6 +233,7 @@
         if (type === 'bid') { H.makeBid(p, q, d); S.said = S.said.map((s, i) => i === p ? cap(say(q, d)) : ''); }
         else if (type === 'count') { H.count(p); S.said[p] = 'Count them'; }
         else { H.challenge(p); S.said[p] = 'Challenge'; }
+        if (ranOut) { H.log[H.log.length - 1].late = true; ranOut = false; }
         play(type === 'bid' ? 'lever' : 'knock'); step(); if (type === 'bid') pull(p, lit); else if (type === 'challenge') FX.challenge(p);
     }
 
@@ -260,7 +296,7 @@
         // One light per opponent. A raise puts them all out.
         $('lights').innerHTML = b ? Array.from({ length: N - 1 }, (_, k) => `<i class="${k < (H.phase === 'turn' ? H.challenges : N - 1) ? 'on' : ''}"></i>`).join('') : '';
         const bids = H.log.filter(e => e.type === 'bid');
-        $('log').innerHTML = H.log.map(e => `<li class="${e.type === 'bid' ? '' : 'c'}">${CAST[e.by].name}: ${e.type === 'bid' ? `<b>${say(e.q, e.d)}</b>${e.rebid ? ' (raised own bid)' : ''}<small>${howRaised(e, bids[bids.indexOf(e) - 1])}</small>` : 'challenge'}</li>`).join('') || '<li class="c">No bids yet</li>';
+        $('log').innerHTML = H.log.map(e => `<li class="${e.type === 'bid' ? '' : 'c'}">${CAST[e.by].name}: ${e.type === 'bid' ? `<b>${say(e.q, e.d)}</b>${e.rebid ? ' (raised own bid)' : ''}<small>${howRaised(e, bids[bids.indexOf(e) - 1])}</small>` : 'challenge'}${e.late ? '<small>Out of time</small>' : ''}</li>`).join('') || '<li class="c">No bids yet</li>';
         $('log').scrollTop = 1e6;
         renderNotes(); renderControls();
         if (fresh) { fresh = false; if (FX.on()) FX.deal(Array.from({ length: N }, (_, k) => (H.turn + k) % N)); else play('paper'); }
