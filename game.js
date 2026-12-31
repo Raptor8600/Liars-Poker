@@ -153,7 +153,7 @@
         if (saved) Object.assign(S, JSON.parse(JSON.stringify(saved.state)), { hand: saved.hand });
         document.body.classList.remove('lesson'); $('start').hidden = true; $('game').hidden = false; nextHand();
     }
-    function leave() { clearTimeout(timer); FX.clear(); S = H = null; $('coach').hidden = true; document.body.classList.remove('lesson'); spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
+    function leave() { clearTimeout(timer); FX.clear(); putDollarAway(); S = H = null; $('coach').hidden = true; document.body.classList.remove('lesson'); spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
 
     function nextHand() {
         S.hand++;
@@ -431,7 +431,7 @@
     function lessonBack() {
         let hand = S.hand, i = S.lesson.i - 1;
         if (i < 0) { if (hand === 1) return; hand--; i = S.lesson.hands[hand - 1].beats.length - 1; }
-        clearTimeout(timer); FX.clear(); quiet = true;
+        clearTimeout(timer); FX.clear(); putDollarAway(); quiet = true;
         try {
             setLesson(); lessonHand();
             while (S.hand < hand || S.lesson.i < i) {
@@ -454,6 +454,22 @@
         S.letters = ['D', 'K', 'H', 'A', 'M']; S.said = Array(N).fill(''); S.tell = Array(N).fill(''); S.shown = []; S.open = new Set(); dealt();
         S.lesson.i = -1; $('debrief').hidden = true; $('controls').hidden = false; lessonNext();
     }
+    // The real dollar at the start: covers your bill until you continue, then turns into it
+    let lifting = false;
+    function putDollarAway() { const el = $('dollar'); el.getAnimations({ subtree: true }).forEach(a => a.cancel()); el.hidden = true; lifting = false; }
+    function placeDollar() { const el = $('dollar'), b = document.querySelector('#me .bill'); if (!el.hidden && !lifting && b) el.style.top = b.getBoundingClientRect().bottom - el.parentElement.getBoundingClientRect().top - el.parentElement.clientTop - el.offsetHeight + 'px'; }
+    function dollar(b) {
+        const el = $('dollar');
+        if (b.dollar) {
+            const chars = ['B', ...H.bills[0], S.letters[0]], row = (x, y) => chars.map((c, k) => `<text x="${x + k * 12.2 + (k > 0) * 4 + (k > 8) * 4}" y="${y}">${c}</text>`).join('');
+            $('serialTop').innerHTML = row(287, 72); $('serialLow').innerHTML = row(66, 148);
+            putDollarAway(); el.hidden = false; placeDollar(); FX.showDollar(el);
+        } else if (!el.hidden && !lifting) {
+            if (!FX.on()) return putDollarAway();
+            lifting = true; FX.liftSerial(el, putDollarAway);
+        }
+    }
+    window.addEventListener('resize', placeDollar);
     function spot(sel) { document.querySelectorAll('.spot').forEach(e => e.classList.remove('spot')); if (sel) document.querySelector(sel).classList.add('spot'); }
     function lessonNext() {
         const L = S.lesson, x = L.hands[S.hand - 1], b = x.beats[++L.i], lit = quiet || !b.ai ? [] : FX.litNow(); let text = b.say;
@@ -489,6 +505,7 @@
     const NEAR = [['.table', '#controls'], ['.board', '#me', '#controls'], ['.table'], ['#seats', '.board'], ['.board', '#me']];
     function coach(html, i, n, b) {
         S.lesson.note = [html, i, n, b]; if (quiet) return;
+        dollar(b);
         const last = i === n, end = last && S.hand === S.lesson.hands.length;
         $('coach').hidden = false; $('coach').classList.remove('idle');
         $('coach').innerHTML = `<div class="step"><span>Step ${i} of ${n}</span><span>Your cash: ${pile(0)}</span></div><p>${html}</p>${b.quiz ? `<div class="quiz">${b.options.map((o, k) => `<button data-k="${k}">${o[0]}</button>`).join('')}</div><p class="reply" role="status"></p>` : ''}<div class="row">${b.you ? '' : end ? '<button id="coachGo">Play a real game</button><button id="coachAgain" class="plain">Replay the walkthrough</button>' : `<button id="coachGo">${last ? 'Next hand' : 'Continue'}</button>`}<button id="coachBack" class="plain" ${i === 1 && S.hand === 1 ? 'disabled' : ''}>Previous</button><button id="coachQuit" class="plain">${end ? 'Back to the menu' : 'Leave walkthrough'}</button></div>`;

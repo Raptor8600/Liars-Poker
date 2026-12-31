@@ -73,6 +73,29 @@
         });
     }
 
+    /* ---------- the walkthrough's dollar: laid on the table, then everything but the serial number falls away ---------- */
+    function showDollar(el) {
+        if (!on()) return;
+        move(el, [{ transform: 'translateY(26px) rotate(-5deg) scale(.6)', opacity: 0 }, { transform: 'translateY(-2px) rotate(.6deg) scale(1.02)', opacity: 1, offset: 0.75 }, { transform: 'none', opacity: 1 }], 480, { ease: OUT });
+        move(el.querySelector('.ring'), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 520, { delay: 620, ease: 'ease-in-out' });
+        sound('deal');
+    }
+    function liftSerial(el, done) { // the digits you play with start where the dollar prints them
+        const bill = document.querySelector('#me .bill'), to = [...bill.querySelectorAll('i, b')], from = [...el.querySelectorAll('#serialTop text')];
+        const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.height]; };
+        const a = el.getBoundingClientRect(), z = bill.getBoundingClientRect(), GLIDE = 620, WAIT = 260, all = WAIT + GLIDE + 9 * 12;
+        const spots = to.map((e, k) => { const f = mid(from[k]), t = mid(e); return [f[0] - t[0], f[1] - t[1], f[2] / t[2]]; });
+        bill.classList.add('lifted');
+        to.forEach((e, k) => move(e, [{ transform: `translate(${spots[k][0]}px,${spots[k][1]}px) scale(${spots[k][2]})`, color: '#1f6b3f', opacity: 1 }, { transform: 'none' }], GLIDE, { delay: WAIT + k * 12, ease: 'cubic-bezier(.45,.05,.2,1)' }));
+        move(bill, [{ backgroundColor: 'transparent', borderColor: 'transparent', outlineColor: 'transparent' }, {}], 200, { delay: all - 200 });
+        el.querySelector('#serialTop').animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms(all), fill: 'forwards' });
+        el.querySelector('.art').animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(420), fill: 'forwards' });
+        const shrink = el.animate([{ transform: 'none' }, { transform: `translate(${z.left + z.width / 2 - a.left - a.width / 2}px,${z.top + z.height / 2 - a.top - a.height / 2}px) scale(${z.width / a.width},${z.height / a.height})` }],
+            { duration: ms(GLIDE), delay: ms(all - GLIDE), easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'both' });
+        sound('paper');
+        later(() => { if (shrink.playState === 'idle') return; bill.classList.remove('lifted'); sound('lock'); done(); }, all);
+    }
+
     /* ---------- a bid: the lever comes down and the board spins to the new bid ---------- */
     const COUNTS = ['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
     function spin(q, d) { // `q` and `d` are the board's own words, such as "Seven" and "3s"
@@ -133,5 +156,5 @@
         });
     }
 
-    root.FX = { set: o => { speed = o.speed; muted = o.muted; sound = o.sound; }, on, clear, deal, dealTime, spin, spoke, challenge, litNow, goDark, turnOver, match, made, missed, pay, payTime };
+    root.FX = { set: o => { speed = o.speed; muted = o.muted; sound = o.sound; }, on, clear, deal, dealTime, showDollar, liftSerial, spin, spoke, challenge, litNow, goDark, turnOver, match, made, missed, pay, payTime };
 })(window);

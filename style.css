@@ -93,6 +93,10 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 .reel .col span { display:block; text-align:center; white-space:nowrap; } .reel .col span::before { content:attr(data-x); }
 .bill .reel .col { color:var(--ink); } .board .reel .col { color:var(--amber); text-shadow:0 0 8px rgba(255,176,32,.5); }
 @media (prefers-reduced-motion:reduce) { .board .bid.flip, .lever.pull i { animation:none; } }
+/* Walkthrough: a real dollar's layout, before the game cuts it down to the serial number */
+.dollar { position:absolute; left:0; right:0; margin:0 auto; width:min(470px,calc(100% - 20px)); z-index:4; background:#e6e8d6; border-radius:4px; box-shadow:0 14px 34px rgba(0,0,0,.65); } .dollar[hidden] { display:none; } .dollar svg { display:block; width:100%; height:auto; }
+.dollar .serial { font:700 18px var(--mono); fill:#1f6b3f; text-anchor:middle; } .dollar .ring { fill:none; stroke:#c2371f; stroke-width:2.6; stroke-linecap:round; stroke-dasharray:1; }
+.me .bill.lifted { position:relative; z-index:5; overflow:visible; } .me .bill.lifted > * { display:inline-block; will-change:transform; }
 .pl span { font:400 .8rem 'Segoe UI',system-ui,sans-serif; color:var(--muted); }
 .options { margin-top:8px; } .options summary { cursor:pointer; font-weight:600; padding:4px 2px; } .options summary:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
 .options summary span { display:block; font-weight:400; font-size:.88rem; color:var(--muted); } .options-body { display:grid; gap:18px; padding:14px 0 4px; } .options .seg button { width:auto; }
