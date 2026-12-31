@@ -4,12 +4,12 @@
     else root.CAREER = make();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    const HANDS = 10, FIRST_DAY = Date.UTC(2026, 11, 30);
+    const HANDS = 10, FIRST_DAY = Date.UTC(2026, 11, 31);
     const parts = key => key.split('-').map(Number);
 
     /* ---------- Daily ---------- */
     const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const dayNumber = key => { const [y, m, d] = parts(key); return Math.round((Date.UTC(y, m - 1, d) - FIRST_DAY) / 864e5) + 1; };
+    const dayNumber = key => { const [y, m, d] = parts(key); return Math.max(1, Math.round((Date.UTC(y, m - 1, d) - FIRST_DAY) / 864e5) + 1); }; // never 0 where it is still the day before
     const dayBefore = key => { const [y, m, d] = parts(key); return dayKey(new Date(y, m - 1, d - 1)); };
     function seed(key, hand) { // FNV-1a, so each hand of each day has its own fixed deal
         let h = 2166136261;

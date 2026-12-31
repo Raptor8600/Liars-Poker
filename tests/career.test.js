@@ -3,7 +3,7 @@ const assert = require('assert'), C = require('../career.js'), LP = require('../
 const fresh = () => C.prepare({ games: 0, best: null }), g10 = () => Object.assign(C.newGame(), { hands: 10 }), ids = l => l.map(b => b.id);
 const play = (s, day, me = 10) => C.addGame(s, g10(), [me, 0, 0, 0, -me], 10, false, day);
 
-assert.strictEqual(C.dayNumber('2026-12-30'), 1); assert.strictEqual(C.dayNumber('2027-01-01'), 3);
+assert.strictEqual(C.dayNumber('2026-12-31'), 1); assert.strictEqual(C.dayNumber('2026-12-30'), 1); assert.strictEqual(C.dayNumber('2027-01-01'), 2);
 assert.strictEqual(C.dayBefore('2027-01-01'), '2026-12-31'); assert.strictEqual(C.dayBefore('2028-03-01'), '2028-02-29');
 // Every day of a year follows the one before, clock changes included
 for (let i = 0, k = '2027-01-01'; i < 365; i++) { const [y, m, d] = k.split('-').map(Number), n = C.dayKey(new Date(y, m - 1, d + 1)); assert.strictEqual(C.dayBefore(n), k); assert.strictEqual(C.dayNumber(n), C.dayNumber(k) + 1); k = n; }
