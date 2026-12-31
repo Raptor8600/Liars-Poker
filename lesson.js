@@ -17,7 +17,7 @@
     const total = (bills, d) => bills.reduce((s, b) => s + LP.countOf(b, d), 0);
 
     // Beats: { say } = read and continue · { ai } = a trader moves, then explain · { you } = your move
-    //        { wheel } = spin for the opener, always the same one here
+    //        { wheel } = show `spin` while the wheel turns, then `say`. It always stops on the same opener here
     //        { count } = turn the bills over · { after } = read on after the count · { quiz } = a quick check
     const hands = [
         {
@@ -28,7 +28,7 @@
                 { spot: '#me', say: `<b>This is your hand.</b> It's the same dollar with everything but the serial number taken away, and that's how you'll see bills from here on. Only the eight digits matter, and yours has <b>three 7s</b>. Four traders each hold a bill you can't see.` },
                 { spot: '.board', say: `<b>A bid is a claim about all five bills together.</b> There are 40 digits on the table: 8 you can see and 32 you can't. Each digit from 0 to 9 is equally likely, so on average any number shows up about 4 times.` },
                 { spot: '#seat1', say: `<b>How the money works.</b> Everyone sits down with <b>$500</b>. Yours is on the brass plate by your bill, and it's repeated at the top of these notes. This table plays for <b>$10 per opponent</b>. Bidding costs nothing: cash moves once per hand, after the bills are counted.` },
-                { wheel: true, spot: '#seat3', say: `<b>Who goes first?</b> The wheel picks at random, and it landed on <b>Hal</b>. After him, play goes clockwise: Ned, you, Anita, Vic. The numbers on the desks show the order, so you're <b>third</b>. It only spins for the first hand. From then on, whoever made the last bid opens the next one.` },
+                { wheel: true, spot: '#seat3', spin: `<b>Who goes first?</b> A wheel picks at random. Whoever stops under the red arrow opens, and play goes clockwise from there.`, say: `<b>Hal goes first.</b> After him, play goes clockwise: Ned, you, Anita, Vic. The numbers on the desks show the order, so you're <b>third</b>. The wheel only spins for the first hand. From then on, whoever made the last bid opens the next one.` },
                 { ai: { p: HAL, type: 'bid', q: 3, d: 6 }, tell: 0, say: `Hal opens. He claims there are <b>at least three 6s</b> across everyone's bills. The average is 4, so that's a safe start and tells you little. Now each player, going clockwise, must do one of two things: <b>raise</b> or <b>challenge</b>.` },
                 { ai: { p: NED, type: 'challenge' }, say: `Ned, the trainee, says <b>"Challenge."</b> He's telling Hal: "I don't believe there are three 6s." This is between Ned and Hal. <b>It costs you nothing so far.</b> But you're next, so you'll have to pick a side.` },
                 { spot: '.board', say: `<b>What does one challenge do? Nothing yet.</b> Think of it as a vote. Hal has four opponents, so there are four red lights under his bid, and Ned just lit one. The bulb on Ned's desk is lit too, so you can see who challenged. If all four of you challenge this bid, everyone shows their bills and the 6s are counted. Three votes aren't enough.` },

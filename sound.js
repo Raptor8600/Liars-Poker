@@ -31,6 +31,7 @@
             lever: t => { [0, 0.075, 0.14, 0.195, 0.24, 0.275].forEach((d, i) => pawl(t + d, 0.55 + i * 0.08)); thunk(t + 0.33, 0.8); tone(t + 0.36, 415, 0.12, 0.03);
                 [0.4, 0.45, 0.505, 0.565].forEach(d => pawl(t + d, 0.4)); clack(t + 0.43, 0.45); clack(t + 0.63, 0.8); thunk(t + 0.635, 0.45); }, // a bid: the lever, then the count and the digit stop
             deal: t => { noise(t, 0.09, 4200, 0.4, 0.15, 'highpass', 0.03); thunk(t + 0.07, 0.22); }, // one bill lands
+            chairs: t => { noise(t, 0.3, 520, 1.6, 0.16, 'bandpass', 0.09); noise(t + 0.22, 0.26, 430, 1.6, 0.13, 'bandpass', 0.07); thunk(t + 0.62, 0.35); thunk(t + 0.7, 0.25); }, // chair legs on a wooden floor
             peg: t => pawl(t, 0.75),                                        // the wheel passes a peg
             settle: t => { clack(t, 0.6); thunk(t + 0.02, 0.45); },          // and stops
             lock: t => { pawl(t, 0.8); clack(t, 0.22); },                   // a serial digit stops

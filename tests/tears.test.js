@@ -36,3 +36,11 @@ assert(press[0] > LP.PRESS.from, press[0]);
 for (let i = 0; i < 6; i++) LP.updatePress(press, takeIt());
 assert(press[0] < LP.PRESS.from, press[0]);
 console.log('ok  traders notice constant challenging, and forget once you raise');
+
+// Changing seats: you stay put, somebody always moves, and it's the same after a reload
+const seat = h => LP.seating(5, h, k => C.seed('seats 7', k)), seen = new Set();
+for (let h = 1; h <= 200; h++) { const o = seat(h); assert.strictEqual(o[0], 0); assert.deepStrictEqual(o.slice().sort(), [0, 1, 2, 3, 4]); assert.deepStrictEqual(o, seat(h)); assert.notDeepStrictEqual(o, h > 1 ? seat(h - 1) : [0, 1, 2, 3, 4]); seen.add(o.join('')); }
+assert.strictEqual(seen.size, 24);
+const h2 = new LP.Hand(bills, 3, false, [0, 2, 4, 1, 3]), went = []; h2.makeBid(3, 3, 3); while (h2.phase !== 'done') { went.push(h2.turn); h2.challenge(h2.turn); }
+assert.deepStrictEqual(went, [0, 2, 4, 1]); assert.deepStrictEqual(new LP.Hand(bills, 3, false).order, [0, 1, 2, 3, 4]);
+console.log('ok  traders can change seats, and play follows the new order');

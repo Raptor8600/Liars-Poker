@@ -23,12 +23,14 @@
     const beats = (a, b) => !b || a.q > b.q || (a.q === b.q && a.d > b.d);
 
     class Hand {
-        constructor(bills, opener, allowRebid) {
+        constructor(bills, opener, allowRebid, order) {
+            this.order = order || bills.map((_, i) => i); // players in clockwise order around the table
             this.bills = bills; this.n = bills.length; this.allowRebid = !!allowRebid;
             this.turn = opener; this.bid = null; this.challenges = 0;
             this.phase = 'turn'; // turn | rebid | done
             this.log = [];
         }
+        after(p, k = 1) { return this.order[(this.order.indexOf(p) + k) % this.n]; } // whoever sits k places clockwise of p
         legal(q, d) {
             return Number.isInteger(q) && Number.isInteger(d) && d >= 0 && d <= 9 &&
                 q >= 1 && q <= this.n * DIGITS && beats({ q, d }, this.bid);
@@ -39,14 +41,14 @@
             const rebid = this.phase === 'rebid';
             this.bid = { q, d, by: p, rebid };
             this.log.push({ type: 'bid', by: p, q, d, rebid });
-            this.challenges = 0; this.phase = 'turn'; this.turn = (p + 1) % this.n;
+            this.challenges = 0; this.phase = 'turn'; this.turn = this.after(p);
         }
         challenge(p) {
             if (this.phase !== 'turn' || p !== this.turn) throw new Error('Not your turn');
             if (!this.bid) throw new Error('Nothing to challenge');
             this.log.push({ type: 'challenge', by: p, q: this.bid.q, d: this.bid.d });
             this.challenges++;
-            if (this.challenges < this.n - 1) { this.turn = (p + 1) % this.n; return; }
+            if (this.challenges < this.n - 1) { this.turn = this.after(p); return; }
             // Everyone else has challenged the same bid.
             this.turn = this.bid.by;
             const top = this.bid.q === this.n * DIGITS && this.bid.d === 9;
@@ -64,6 +66,19 @@
             const pay = this.bills.map((_, i) => (i === by ? (this.n - 1) : -1) * (good ? 1 : -1) * stake);
             return { total, good, pay };
         }
+    }
+
+    // Seats that change every hand: player 0 keeps their chair, the others are shuffled around them and never stay as they were.
+    // `seedOf(hand)` makes it the same every time for the same sitting, so reloading changes nothing.
+    function seating(n, hand, seedOf) {
+        let order = Array.from({ length: n }, (_, i) => i);
+        for (let h = 1; h <= hand; h++) {
+            const rng = mulberry32(seedOf(h)), next = order.slice();
+            for (let i = n - 1; i > 1; i--) { const j = 1 + Math.floor(rng() * i); [next[i], next[j]] = [next[j], next[i]]; }
+            if (next.every((x, i) => x === order[i])) [next[1], next[2]] = [next[2], next[1]];
+            order = next;
+        }
+        return order;
     }
 
     // All in: nobody can win or lose more than you have in front of you. The other side of the bet shrinks to match.
@@ -216,5 +231,5 @@
         return s;
     }
 
-    return { DIGITS, TUNE, PRESS, STYLES, LEVELS, styleAt, mulberry32, dealBill, countOf, beats, Hand, cover, atLeast, handOdds, calledChance, decide, updateRep, updatePress };
+    return { DIGITS, TUNE, PRESS, STYLES, LEVELS, styleAt, mulberry32, dealBill, countOf, beats, Hand, seating, cover, atLeast, handOdds, calledChance, decide, updateRep, updatePress };
 });

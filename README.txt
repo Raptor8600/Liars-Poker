@@ -53,6 +53,8 @@ No last hand. $500 to start, $10 per opponent, doubling every ten hands. Cash ou
 after any hand, or play until you're broke (score $0). You can't win or lose more
 than you have. Saved after every hand; each hand's deal is fixed, so reloading
 doesn't change it. Best game results are kept in stakes, so $1, $10 and $100 compare.
+Option: the traders change seats every hand (seating in engine.js). You keep your
+chair, and the bills are the same either way.
 
 LEARN BY PLAYING
 Four fixed hands, the same every time, with every move explained: catch a bluff,

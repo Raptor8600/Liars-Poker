@@ -124,6 +124,18 @@
         waits.push(later(finish, WHEEL.spin + 260 + n * WHEEL.stamp + WHEEL.hold));
     }
 
+    /* ---------- changing seats: each desk slides from where it was to where it is ---------- */
+    const whereSeats = () => Object.fromEntries([...document.querySelectorAll('.seat')].map(e => [e.id, centre(e)]));
+    function reseat(old) { // returns how long to wait before dealing
+        clear(); // any cash still in the air
+        document.querySelectorAll('.seat').forEach((e, k) => {
+            const was = old[e.id], [x, y] = centre(e); if (!was) return;
+            const dx = was[0] - x, dy = was[1] - y; if (Math.abs(dx) + Math.abs(dy) < 2) return;
+            move(e, [{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${dy / 2}px) scale(.94)`, offset: 0.5 }, { transform: 'none' }], 620, { delay: k * 40, ease: 'cubic-bezier(.45,0,.25,1)' });
+        });
+        sound('chairs'); return ms(860);
+    }
+
     /* ---------- a bid: the lever comes down and the board spins to the new bid ---------- */
     const COUNTS = ['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
     function spin(q, d) { // `q` and `d` are the board's own words, such as "Seven" and "3s"
@@ -184,5 +196,5 @@
         });
     }
 
-    root.FX = { set: o => { speed = o.speed; muted = o.muted; sound = o.sound; }, on, clear, wheel, deal, dealTime, showDollar, liftSerial, spin, spoke, challenge, litNow, goDark, turnOver, match, made, missed, pay, payTime };
+    root.FX = { set: o => { speed = o.speed; muted = o.muted; sound = o.sound; }, on, clear, wheel, whereSeats, reseat, deal, dealTime, showDollar, liftSerial, spin, spoke, challenge, litNow, goDark, turnOver, match, made, missed, pay, payTime };
 })(window);

@@ -187,3 +187,4 @@ button { touch-action:manipulation; } /* quick taps on + and − shouldn't zoom 
 }
 @media (max-width:350px) { .seat .name { font-size:.86rem; } .seat { padding-left:6px; padding-right:6px; } }
 @media (max-width:620px) { main { overflow-x:clip; } } /* flying cash never makes the page slide sideways */
+.mix { margin-top:8px; } .mix legend { font-size:.92rem; } .mix .seg button { width:auto; }
