@@ -430,6 +430,7 @@
         const { pnl, rep, press, buys, opener, notes, sound, lucky, lies, caught, game, oddsOff, top, known, marks } = S;
         return JSON.parse(JSON.stringify({ pnl, rep, press, buys, opener, notes, sound, lucky, lies, caught, game, oddsOff, top, known, marks }));
     }
+    const shoutout = () => `<div class="support">${$('support').innerHTML}</div>`; // the same box as the start screen
     function finishTears() {
         const left = cashOf(0), t = store.tears; play(left > START * CAREER.TEARS.stake ? 'kaching' : 'shut');
         $('scene').innerHTML = left ? '<b>Time to go.</b> You fold the dollar bill into your wallet and get your coat. Vic says you\'re leaving too early.' : '<b>No tears.</b> You turn out your pockets, shake hands around the desk and walk to the elevator. Nobody whines. That\'s the rule.';
@@ -437,7 +438,7 @@
             <p>You sat down with ${dollars(START * CAREER.TEARS.stake)}. The most you had was ${dollars(Math.max(S.top || 0, START * CAREER.TEARS.stake))}, and the stake reached ${dollars(S.stake)} per opponent.</p>
             <p>The odds from your bill were on your side in ${S.sound} of ${S.hand} counts. ${S.lies ? `You bluffed ${S.lies} time${S.lies === 1 ? '' : 's'} and were caught ${S.caught}.` : 'You never bid a digit you had none of.'}</p>
             <p><b>Your records:</b> best walk-away ${dollars(t.best)}, longest sitting ${t.hands} hand${t.hands === 1 ? '' : 's'}.</p>
-            ${shareBox(CAREER.shareTears(left, S.hand))}<div class="row actions"><button id="menuBtn">Back to the menu</button><button id="nextBtn" class="primary">Sit down again</button></div>`;
+            ${shareBox(CAREER.shareTears(left, S.hand))}${shoutout()}<div class="row actions"><button id="menuBtn">Back to the menu</button><button id="nextBtn" class="primary">Sit down again</button></div>`;
         wireShare(); $('menuBtn').onclick = leave; $('nextBtn').onclick = startTears; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
     }
     function finish() {
@@ -449,7 +450,7 @@
             <p>The odds from your bill were on your side in ${S.sound} of ${HANDS} counts. ${S.lucky ? `You won ${S.lucky} with the odds against you.` : ''} ${S.lies ? `You bluffed ${S.lies} time${S.lies === 1 ? '' : 's'} and were caught ${S.caught}.` : 'You never bid a digit you had none of. Try a small bluff next game.'}</p>
             <table><thead><tr><th>Trader</th><th>Cash</th><th>Won or lost</th></tr></thead><tbody>${order.map(i => `<tr><td>${CAST[i].name}</td><td class="n">${pile(i)}</td><td class="n ${tone(S.pnl[i])}">${cash(S.pnl[i])}</td></tr>`).join('')}</tbody></table>
             <h3>Their habits this game</h3>${CAST.slice(1).map((c, i) => `<p>${c.name}: usually ${S.habits[i + 1][0]} with a strong bill, ${S.habits[i + 1][1]} on a bluff.</p>`).join('')}
-            <div class="row actions"><button id="nextBtn" class="primary">${S.daily ? 'Back to the menu' : 'Play again'}</button></div>`;
+            ${shoutout()}<div class="row actions"><button id="nextBtn" class="primary">${S.daily ? 'Back to the menu' : 'Play again'}</button></div>`;
         wireShare(); $('nextBtn').onclick = S.daily ? leave : newGame; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
     }
 

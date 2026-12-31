@@ -156,3 +156,6 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 .earned { width:fit-content; max-width:100%; margin:8px 0; padding:7px 14px; border-radius:6px; } .earned b { margin-right:6px; }
 @media (max-width:620px) { .facts, .tags { grid-template-columns:minmax(0,1fr); } }
 .log small { display:block; color:var(--muted); font-size:.82rem; } .me .cap b { color:var(--amber); }
+.support { border:1px solid var(--line); border-radius:10px; padding:12px 16px; background:rgba(26,16,9,.55); text-align:center; } .support p { margin:0 0 10px; color:var(--muted); }
+.support a { flex:0 1 auto; padding:9px 16px; border:1px solid var(--brass); border-radius:6px; color:var(--amber); font-weight:600; text-decoration:none; } .support a:hover { background:rgba(255,181,71,.12); } .support a:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+.start .support { grid-column:1 / -1; order:3; margin-top:18px; } .debrief .support { margin:14px 0; }
