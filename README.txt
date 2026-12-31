@@ -19,6 +19,16 @@ HOUSE RULES (the book does not spell these out)
 - 0 is the lowest digit (other rule sets rank it highest, as a ten)
 - Optional: a bidder everyone challenges may raise their own bid once
 
+STORY
+The start screen tells the book's story in our own words. The setting follows it:
+a trading floor, mid-afternoon, played between trades. The line above the table
+changes every hand (SCENES in game.js) and is invented.
+
+DAILY, RECORD AND ACHIEVEMENTS
+One daily a day: the same ten deals for everyone, $10 stakes, count-the-bills rule.
+The first run is scored and saved after every hand; replays are practice. Everything
+is kept in the browser's localStorage, and nothing is sent anywhere.
+
 LEARN BY PLAYING
 Four fixed hands, the same every time, with every move explained: catch a bluff,
 get paid as the bidder, plant a false story, and get caught bluffing.
@@ -31,9 +41,13 @@ others hold from their bids, trust proven bluffers less, and bluff in their own 
 FILES
 engine.js  rules, odds and AI (no page code)
 game.js    table, controls, debrief and walkthrough
+career.js  daily deals, streaks, career record and achievements
 sound.js   mechanical sounds, made in code (no audio files)
 lesson.js  the walkthrough's hands and text
 tests/     node tests/test.js                     rules and odds
            node tests/lesson.test.js              walkthrough replay
+           node tests/career.test.js              daily, streaks, saves, achievements
            node tests/calibrate.js book|rebid     AI balance and belief accuracy
            node tests/bluff.js                    how the traders react to bluffs
+           node tests/advice.js 50                how a simple challenge rule does
+           node tests/position.js 4               results with 0-4 players bidding before you

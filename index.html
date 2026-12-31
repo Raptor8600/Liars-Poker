@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Liar's Poker · Bond Floor, 1986</title>
 <meta name="description" content="Bluff, count and call against four AI bond traders in the dollar-bill game from 1980s Wall Street.">
-<link rel="stylesheet" href="style.css?v=1.2">
+<link rel="stylesheet" href="style.css?v=1.6">
 </head>
 <body>
 <div class="ticker" aria-hidden="true"><div id="tape"></div></div>
@@ -19,10 +19,22 @@
 <main>
 <section id="start" class="start">
   <h1>Everyone has a dollar bill.<br>Somebody is lying about theirs.</h1>
+  <p class="lead scene-set">New York, 1986. It's mid-afternoon on the bond trading floor and the phones have gone quiet. Somebody pulls out a dollar bill, four traders turn their chairs around, and this time they've asked you to sit in.</p>
   <p class="lead">Bid on how many of a digit appear across every bill at the table. Bid too high and you pay the whole table. Doubt the wrong trader and you pay them.</p>
   <div class="fan" aria-hidden="true"><div class="bill"><i>B</i> 48813276 <i>K</i></div><div class="bill"><i>B</i> 77724091 <i>D</i></div><div class="bill"><i>B</i> 30569148 <i>H</i></div></div>
+  <details class="story">
+    <summary>The story behind the game<span>What the book says, and the million-dollar hand</span></summary>
+    <p><b>They played it at work.</b> Michael Lewis was a young bond salesman at Salomon Brothers in New York, and his 1989 memoir <i>Liar's Poker</i> is named after this game. It wasn't an after-hours thing. The chairman, John Gutfreund, played most afternoons right on the trading floor, with a star bond trader named John Meriwether and the six young arbitrage traders who worked for him. Gutfreund usually lost. His bets rarely went past a few hundred dollars.</p>
+    <p><b>The trainees played too.</b> On his first morning, Lewis passed a circle of men laughing and swearing over a game he didn't recognize, in the foyer behind his classroom. As the training program went on, the back-room game kept growing.</p>
+    <p><b>Why bond traders?</b> It wasn't part of the job, but they thought it was a lot like it. Is this a smart risk? Is the other side strong, or bluffing? Are they pushing me into a bad price? They believed a good player made a good trader. The odds were the easy part. Reading faces was the hard part.</p>
+    <p><b>The million-dollar hand.</b> As Lewis tells it, Gutfreund walked up to Meriwether's desk one day in early 1986 and said: "One hand, one million dollars, no tears." The players' code said you never turn down a challenge. But Meriwether couldn't come out ahead: win, and he'd embarrassed his boss. Lose, and he was out a million dollars. So he raised. If they were playing for that kind of money, he said, make it ten million. Gutfreund smiled, told him he was crazy, and let it drop.</p>
+    <p class="punch">The most famous hand of Liar's Poker was never dealt. It was won with a bluff.</p>
+    <p><b>Where did it come from?</b> The book doesn't say, and we couldn't find a documented inventor. Lewis does say that traders at other Wall Street firms played versions of it too.</p>
+    <p class="note">What's made up here: the firm, the four traders and what happens between hands. One deliberate change: in the book, Salomon's trading jobs went to men. Our table has Anita.</p>
+  </details>
   <div class="setup">
     <div class="learn"><button id="learnBtn">New here? Learn by playing</button><p class="note">Four set hands with every move explained, including when to bluff. No bond or poker knowledge needed.</p></div>
+    <div class="learn"><button id="dailyBtn"></button><p class="note" id="dailyNote"></p></div>
     <fieldset><legend>Stake, per opponent</legend><div class="seg" data-opt="stake">
       <button data-v="1">$1</button><button data-v="10">$10</button><button data-v="100">$100</button></div>
       <p class="note" id="stakeNote"></p></fieldset>
@@ -32,12 +44,13 @@
     <fieldset><legend>Odds helper</legend><div class="seg" data-opt="odds">
       <button data-v="1">Show the odds</button><button data-v="0">Do it in my head</button></div></fieldset>
     <button id="dealBtn" class="primary">Deal 10 hands</button>
-    <p class="note" id="record"></p>
+    <div class="record"><p class="note" id="record"></p><button id="careerBtn">Your record</button></div>
   </div>
 </section>
 
 <section id="game" hidden>
   <div class="hud"><span id="hudHand"></span><span id="hudPnl"></span><button id="quitBtn">Leave table</button></div>
+  <p id="scene" class="scene"></p>
   <div class="layout">
     <div class="floor">
     <div class="table">
@@ -71,8 +84,14 @@
     <li>A bid such as "three 6s" claims there are <b>at least</b> three 6s across all the bills, including the bidder's own.</li>
     <li>Play moves clockwise. Bid higher or challenge. Higher means the same count of a higher digit, or more of any digit. 9 is the top digit and 0 the lowest.</li>
     <li>A challenge alone doesn't end the hand. The bills are only counted once <b>every</b> other player challenges the same bid. If anyone raises first, all challenges are wiped. Challenging costs nothing until there's a count.</li>
+    <li>There's no pass: on your turn you raise or challenge. You can challenge every bid that reaches you, as often as you like. If the count proves the bid false, you win one stake. If it's true, you lose one.</li>
+    <li>When to challenge: if the bid is under 50% from your own bill, challenge. If it's over, raise when you have a likely raise. A raise lets the last bidder off the hook and puts four stakes of your own at risk.</li>
     <li>If the bid is good, every opponent pays the bidder one stake. If it isn't, the bidder pays each of them. At $10 per opponent, the bidder wins or loses $40 and each challenger wins or loses $10. Everyone sits down with 50 stakes ($500 at $10), and your cash carries over from hand to hand.</li>
   </ul>
+  <h3>Turns and raises</h3>
+  <p>Seats never move, and play always goes you, Anita, Vic, Hal, Ned. What changes is who starts. The first opener is drawn at random. After that, whoever made the last bid opens the next hand, so your place in line keeps changing.</p>
+  <p>A raise can be any higher bid, not just the next one up. Over four 7s you could say four 8s, five 2s or even seven 3s. Each trader looks at their own bill and the bids so far, then picks. A leap usually means they hold more of that digit, but some traders leap with nothing.</p>
+  <p>Your place never changes the odds of what's on the bills. It changes what you've heard before you speak. In our tests the effect was small: careful players did a little better going last, and players who bid and bluff a lot did better going first.</p>
   <h3>Bluffing</h3>
   <p>You may bid any digit, whether you hold it or not. With 5 6 5 7 7 5 2 1 you could open with three 1s: it hides your 5s, and someone may believe you and bid 1s too high. A bluff only costs you if everyone challenges it, so small, early bluffs are the safest. Once a hand is counted everyone sees every bill, and the traders trust proven bluffers less.</p>
   <h3>From the book, and not</h3>
@@ -83,9 +102,16 @@
   <p>Keys: <kbd>0</kbd>–<kbd>9</kbd> digit, <kbd>↑</kbd><kbd>↓</kbd> count, <kbd>Enter</kbd> bid or next, <kbd>C</kbd> challenge.</p>
   <form method="dialog"><button class="primary">Close</button></form>
 </dialog>
-<script src="engine.js?v=1.2"></script>
-<script src="lesson.js?v=1.2"></script>
-<script src="sound.js?v=1.2"></script>
-<script src="game.js?v=1.2"></script>
+<dialog id="career">
+  <h2>Your record</h2>
+  <div id="careerBody"></div>
+  <p class="note">Saved in this browser only. The walkthrough and daily replays don't count.</p>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+<script src="engine.js?v=1.6"></script>
+<script src="lesson.js?v=1.6"></script>
+<script src="sound.js?v=1.6"></script>
+<script src="career.js?v=1.6"></script>
+<script src="game.js?v=1.6"></script>
 </body>
 </html>
