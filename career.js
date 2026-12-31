@@ -90,8 +90,9 @@
         return award(store, [f.liar && 'liar', f.decided && 'last', f.bold && 'ten', f.unlucky && 'unlucky', game.landed >= 3 && 'face']);
     }
     // Closes a full game. `pnl` is everyone's result in dollars, you first; `day` is set only for a scored daily.
-    function addGame(store, game, pnl, stake, oddsOff, day, marks) {
+    function addGame(store, game, pnl, stake, oddsOff, day, marks, level = 1) {
         const me = pnl[0], wasDown = !!store.career.down;
+        const old = store.bestStakes ?? -Infinity, got = me / stake; if (got > old || (got === old && level > (store.bestLevel ?? 1))) store.bestLevel = level; // which traders the best result came against
         store.games++; store.bestStakes = Math.max(store.bestStakes ?? -Infinity, me / stake); // in stakes, so a bigger stake isn't a bigger score
         store.career.down = me <= -10 * stake;
         if (day) {
@@ -121,7 +122,7 @@
     // Clears everything earned or counted. Settings such as the stake, the clock and the volume stay.
     function reset(store) {
         for (const k of Object.keys(EMPTY)) delete store[k];
-        delete store.bestStakes; store.games = 0; store.best = null;
+        delete store.bestStakes; delete store.bestLevel; store.games = 0; store.best = null;
         return prepare(store);
     }
     return { reset, shareDaily, shareTears, TEARS, tearsStake, endTears, HANDS, BADGES, dayKey, dayNumber, dayBefore, seed, liveStreak, prepare, newGame, readHand, addHand, addGame };

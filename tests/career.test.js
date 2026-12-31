@@ -50,3 +50,9 @@ C.reset(s); assert.deepStrictEqual(s, C.prepare({ stake: 100, rebid: 1, odds: 0,
 play(s, '2027-01-02'); assert.strictEqual(s.games, 1); assert.strictEqual(fresh().daily.played, 0); // a second reset starts from zero too
 C.reset(s); assert.strictEqual(s.daily.streak, 0); assert.deepStrictEqual(s.daily.results, {});
 console.log('ok  reset clears the record and keeps the settings');
+
+s = fresh(); C.addGame(s, g10(), [30, 0, 0, 0, -30], 10, false, null, '', 0); assert.strictEqual(s.bestLevel, 0);
+C.addGame(s, g10(), [10, 0, 0, 0, -10], 10, false, null, '', 2); assert.strictEqual(s.bestLevel, 0); // a lower score doesn't relabel the best
+C.addGame(s, g10(), [30, 0, 0, 0, -30], 10, false, null, '', 2); assert.strictEqual(s.bestLevel, 2); // the same score against harder traders does
+C.reset(s); assert.strictEqual(s.bestLevel, undefined); for (const k in LP.STYLES) { assert.deepStrictEqual(LP.styleAt(k, 1), LP.STYLES[k]); assert(LP.styleAt(k, 2).temp < LP.STYLES[k].temp && LP.styleAt(k, 0).temp > LP.STYLES[k].temp); }
+console.log('ok  best result remembers its difficulty, and Normal is unchanged');

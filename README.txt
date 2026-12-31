@@ -12,6 +12,18 @@ FROM THE BOOK
 - Higher = same count of a higher number, or more of any number. 9 is the top digit
 - The bills are counted only when all the other players challenge one bid
 
+THE FOUR TRADERS
+Each plays a different way (STYLES in engine.js) and the desks say so. The wording
+matches how they measure: Vic holds none of the digit on about 47% of his bids,
+Anita 23%, Ned 7%, Hal 1%. Re-check with node tests/people.js after any tuning.
+A wheel shows the random first opener; later hands start with the last bidder.
+
+DIFFICULTY
+Easy, Normal or Hard in regular games (LEVELS in engine.js). The daily, No Tears and
+the walkthrough are always Normal. A player who follows the in-game tip averages
+about +0.5 stakes a hand on Easy, +0.16 on Normal and -0.09 on Hard. Re-check with
+node tests/levels.js.
+
 HOUSE RULES (the book does not spell these out)
 - The bidder wins or loses one stake with each opponent
 - Everyone starts with 50 stakes, so nobody can go broke in a 10-hand game

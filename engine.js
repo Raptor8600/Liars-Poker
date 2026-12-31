@@ -207,5 +207,14 @@
         rookie: { trust: 1.2, fear: 0.8, honest: 0.12, bluff: 0, jump: 1, open: 1, temp: 0.25 }
     };
 
-    return { DIGITS, TUNE, PRESS, STYLES, mulberry32, dealBill, countOf, beats, Hand, cover, atLeast, handOdds, calledChance, decide, updateRep, updatePress };
+    // Difficulty: 0 easy, 1 normal, 2 hard. Multiplies each style, so everyone keeps their character. Nobody ever sees hidden bills.
+    // temp = how often they settle for a worse move, trust = how much a bid sways them. Measured with tests/levels.js
+    const LEVELS = [{ temp: 1.8, trust: 0.3, honest: 2 }, {}, { temp: 0.4, trust: 0.7, bluff: 1.1 }];
+    function styleAt(name, level = 1) {
+        const s = Object.assign({}, STYLES[name]), m = LEVELS[level] || {};
+        for (const k of Object.keys(m)) s[k] *= m[k];
+        return s;
+    }
+
+    return { DIGITS, TUNE, PRESS, STYLES, LEVELS, styleAt, mulberry32, dealBill, countOf, beats, Hand, cover, atLeast, handOdds, calledChance, decide, updateRep, updatePress };
 });

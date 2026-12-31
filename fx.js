@@ -16,7 +16,8 @@
         if (!l) { l = document.createElement('div'); l.id = 'fx'; l.setAttribute('aria-hidden', 'true'); table().appendChild(l); }
         return l;
     }
-    const clear = () => { const l = document.getElementById('fx'); if (l) l.textContent = ''; };
+    let cancelWheel = null;
+    const clear = () => { if (cancelWheel) cancelWheel(); const l = document.getElementById('fx'); if (l) l.textContent = ''; };
     function centre(el) { // measured inside the table, so scrolling can't pull things off course
         const a = el.getBoundingClientRect(), t = layer().getBoundingClientRect();
         return [a.left + a.width / 2 - t.left, a.top + a.height / 2 - t.top];
@@ -63,6 +64,7 @@
                 { transform: `translate(0,-3px) rotate(${-spin / 9}deg) scale(1.04)`, opacity: 1, offset: 0.8 },
                 { transform: 'none', opacity: 1 }
             ], DEAL.flight, { delay: k * DEAL.gap, ease: OUT });
+            move(el.parentElement.querySelector('.ord'), [{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260, { delay: k * DEAL.gap + DEAL.flight * 0.55 });
             later(() => { if (el.isConnected) sound('deal'); }, k * DEAL.gap + DEAL.flight * 0.55);
         });
         const start = DEAL.gap * 4 + DEAL.flight * 0.7;
@@ -94,6 +96,32 @@
             { duration: ms(GLIDE), delay: ms(all - GLIDE), easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'both' });
         sound('paper');
         later(() => { if (shrink.playState === 'idle') return; bill.classList.remove('lifted'); sound('lock'); done(); }, all);
+    }
+
+    /* ---------- the wheel: who opens the first hand, then everyone's place, clockwise ---------- */
+    const WHEEL = { spin: 2300, stamp: 150, hold: 750 };
+    function wheel(names, winner, done) { // the winner is already drawn; the wheel only shows it. Click to skip
+        clear();
+        const n = names.length, arc = 360 / n, end = 360 * 3 - winner * arc, xy = (deg, r) => [100 + r * Math.sin(deg * Math.PI / 180), 100 - r * Math.cos(deg * Math.PI / 180)].map(v => v.toFixed(2)).join(' ');
+        const box = document.createElement('div'); box.className = 'wheel';
+        box.innerHTML = `<div><svg viewBox="-4 -14 208 218"><circle cx="100" cy="100" r="101" fill="#24130a" stroke="#c9973f" stroke-width="3"/><g class="disc">${names.map((x, i) => `<path class="wedge" d="M100 100L${xy((i - .5) * arc, 94)}A94 94 0 0 1 ${xy((i + .5) * arc, 94)}Z"/>`).join('')}
+            ${Array.from({ length: 20 }, (_, k) => `<circle class="peg" cx="${xy(k * 18 + 9, 97).split(' ')[0]}" cy="${xy(k * 18 + 9, 97).split(' ')[1]}" r="2.4"/>`).join('')}${names.map((x, i) => `<g transform="translate(${xy(i * arc, 60)})"><g class="tag"><text class="nm" y="5">${x}</text><g class="num" opacity="0"><circle cy="-17" r="9.5"/><text y="-12.5">${(i - winner + n) % n + 1}</text></g></g></g>`).join('')}</g>
+            <circle cx="100" cy="100" r="13" fill="#c9973f" stroke="#2c1a08" stroke-width="2"/><path class="hand" d="M91-12h18l-9 24z"/></svg></div>`;
+        layer().appendChild(box);
+        const disc = box.querySelector('.disc'), tags = box.querySelectorAll('.tag'), hand = box.querySelector('.hand'), waits = [], t0 = performance.now();
+        const turn = a => { disc.setAttribute('transform', `rotate(${a} 100 100)`); tags.forEach(t => t.setAttribute('transform', `rotate(${-a})`)); }; // the names stay upright
+        let frame = 0, peg = 0, last = 0;
+        const stop = () => { cancelAnimationFrame(frame); waits.forEach(clearTimeout); cancelWheel = null; box.remove(); }, finish = () => { stop(); done(); };
+        const roll = now => {
+            const t = Math.min(1, Math.max(0, (now - t0) / ms(WHEEL.spin))), a = end * (1 - (1 - t) ** 3), at = Math.floor((a + 9) / 18);
+            turn(a); hand.setAttribute('transform', `rotate(${t < 1 ? -14 * (1 - ((a + 9) % 18) / 18) : 0} 100 -12)`);
+            if (at !== peg && now - last > 42) { sound('peg'); last = now; } peg = at;
+            if (t < 1) frame = requestAnimationFrame(roll);
+        };
+        cancelWheel = stop; box.onclick = finish; turn(0); frame = requestAnimationFrame(roll);
+        waits.push(later(() => { cancelAnimationFrame(frame); turn(end); hand.removeAttribute('transform'); box.querySelectorAll('.wedge')[winner].classList.add('won'); sound('settle'); }, WHEEL.spin));
+        for (let k = 0; k < n; k++) waits.push(later(() => { box.querySelectorAll('.num')[(winner + k) % n].setAttribute('opacity', 1); sound('key'); }, WHEEL.spin + 260 + k * WHEEL.stamp));
+        waits.push(later(finish, WHEEL.spin + 260 + n * WHEEL.stamp + WHEEL.hold));
     }
 
     /* ---------- a bid: the lever comes down and the board spins to the new bid ---------- */
@@ -156,5 +184,5 @@
         });
     }
 
-    root.FX = { set: o => { speed = o.speed; muted = o.muted; sound = o.sound; }, on, clear, deal, dealTime, showDollar, liftSerial, spin, spoke, challenge, litNow, goDark, turnOver, match, made, missed, pay, payTime };
+    root.FX = { set: o => { speed = o.speed; muted = o.muted; sound = o.sound; }, on, clear, wheel, deal, dealTime, showDollar, liftSerial, spin, spoke, challenge, litNow, goDark, turnOver, match, made, missed, pay, payTime };
 })(window);

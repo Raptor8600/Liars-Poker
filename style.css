@@ -160,3 +160,30 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 .support a { flex:0 1 auto; padding:9px 16px; border:1px solid var(--brass); border-radius:6px; color:var(--amber); font-weight:600; text-decoration:none; } .support a:hover { background:rgba(255,181,71,.12); } .support a:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
 .start .support { grid-column:1 / -1; order:3; margin-top:18px; } .debrief .support { margin:14px 0; }
 .reset { margin:14px 0; } .reset p { margin:0 0 10px; } .reset .note { margin:8px 0 0; } .reset .note:empty { display:none; } #resetAsk { border:1px solid #9b4630; border-radius:8px; padding:12px; } #resetBtn, .danger { border-color:#9b4630; color:#f0b7a3; }
+/* Personalities, turn order and the wheel */
+.seat { cursor:pointer; } .who { all:unset; cursor:pointer; font-weight:700; } .who:hover { text-decoration:underline; } .who:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+.seat .type { color:var(--amber); font-size:.82rem; line-height:1.3; } .stand-in { display:none; }
+.ord { display:inline-block; width:1.45em; height:1.45em; margin-right:6px; border-radius:50%; background:var(--brass); color:#241303; font:700 .74rem/1.45em var(--mono); text-align:center; vertical-align:2px; } .till .ord { background:#241303; color:#f3c066; }
+.drawing .bill { visibility:hidden; }
+@media (min-width:1100px) { .seat .tell { min-height:1.25em; } } /* habits fit on one line here, which makes room for the type */
+.wheel { position:absolute; inset:0; display:grid; place-items:center; background:rgba(12,6,2,.62); pointer-events:auto; cursor:pointer; } .wheel > div { width:min(300px,82%); max-height:100%; filter:drop-shadow(0 12px 26px rgba(0,0,0,.7)); } .wheel svg { display:block; width:100%; }
+.wedge { fill:#5b3520; stroke:#c9973f; stroke-width:1.5; } .wedge:nth-of-type(even) { fill:#3f2413; } .wedge.won { fill:#e2b866; } .wheel .peg { fill:#f0d08a; } .wheel .hand { fill:#c9553f; stroke:#4c0f09; stroke-width:1.5; }
+.wheel text { text-anchor:middle; } .wheel .nm { font:700 17px var(--serif); fill:#f5ead8; paint-order:stroke; stroke:#1a0f07; stroke-width:3px; } .num circle { fill:#dfe5cf; stroke:#22402f; stroke-width:1.5; } .num text { font:700 13px var(--mono); fill:#22402f; }
+.cast { list-style:none; margin:0 0 12px; padding:0; display:grid; gap:10px; } .cast li { border-left:3px solid var(--brass); padding-left:12px; } .cast em { font-style:normal; font-weight:600; color:var(--amber); margin-left:6px; } .cast span { display:block; color:var(--muted); font-size:.94rem; }
+dialog h2:focus { outline:none; }
+button { touch-action:manipulation; } /* quick taps on + and − shouldn't zoom the page */
+/* Phones: the table and the bid buttons fit on one screen, and the menu starts near the top */
+@media (max-width:620px) {
+  .start { padding-top:6px; gap:10px; } .start h1 { font-size:1.75rem; } .start .lead { font-size:1rem; } .start .setup { margin-top:6px; padding:16px; }
+  .fan { order:2; margin:20px 0 6px; } .story { order:3; } .start .support { order:4; }
+  .seat { padding:4px 8px 6px; } .seat .job, .seat .type { display:none; } .stand-in { display:inline; font-style:normal; color:var(--muted); } .ord { margin-right:4px; } .seat .name { line-height:1.35; } .seat .pl { line-height:1.3; }
+  .seat .pl span, .seat .pl small { display:none; } .seat .said { min-height:24px; margin-top:-21px; align-self:flex-end; } .said span { padding:0 7px; font-size:.86rem; } /* the bid sits beside the cash */ .seat .tell { margin-top:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .seat .bill { padding:2px; line-height:1.3; outline-offset:-4px; }
+  .board { margin:6px auto; padding:2px 4px; } .board .bid { font-size:1.6rem; line-height:1.15; } .board .label, .board .sub { font-size:.84rem; min-height:1.4em; line-height:1.4; }
+  .me .bill { padding:4px 12px; } .till { margin-top:6px; padding:1px 14px; } .till b { font-size:1.15rem; } .me .cap { margin-top:3px; font-size:.8rem; line-height:1.35; }
+  .floor { gap:8px; } .controls .row { gap:8px; } .qty { gap:10px; } .qty button { min-width:64px; min-height:44px; font-size:1.25rem; } .digits button { min-height:44px; }
+  .actions button { min-height:46px; }
+  dialog { padding:18px 16px; } .shut { position:sticky; bottom:-18px; margin:12px -16px -18px; padding:10px 16px 14px; background:var(--wood); border-top:1px solid var(--line); } .shut button { width:100%; }
+}
+@media (max-width:350px) { .seat .name { font-size:.86rem; } .seat { padding-left:6px; padding-right:6px; } }
+@media (max-width:620px) { main { overflow-x:clip; } } /* flying cash never makes the page slide sideways */
