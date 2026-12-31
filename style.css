@@ -64,12 +64,12 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 .fan { display:flex; margin:26px 0 0; grid-column:1; }
 .fan .bill { width:210px; flex:none; padding:22px 6px; font-size:1.05rem; box-shadow:0 6px 16px rgba(0,0,0,.45); margin-right:-34px; }
 .fan .bill:nth-child(1) { transform:rotate(-7deg); } .fan .bill:nth-child(2) { transform:rotate(1deg) translateY(-8px); } .fan .bill:nth-child(3) { transform:rotate(8deg); }
-.coach { position:sticky; top:8px; z-index:5; background:#efe4c9; color:#2b1d10; border:1px solid #b99b62; border-left:6px solid #a8742a; border-radius:6px; padding:12px 16px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+.coach { display:flex; flex-direction:column; background:#efe4c9; color:#2b1d10; border:1px solid #b99b62; border-left:6px solid #a8742a; border-radius:6px; padding:12px 16px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
 .coach .step { font:700 .82rem var(--mono); color:#7a5420; } .coach p { margin:4px 0 0; max-width:75ch; } .coach .row { justify-content:flex-start; margin-top:10px; } .coach .hint { color:#8c2f1c; font-weight:600; }
 .coach button { background:#5a3a1c; color:#fff3dc; border-color:#3d2611; } .coach button:hover:not(:disabled) { background:#70491f; } .coach button.plain { background:none; color:#5a3a1c; border-color:transparent; text-decoration:underline; }
 .spot { outline:3px solid var(--amber); outline-offset:4px; border-radius:6px; }
 .learn { display:grid; gap:4px; } .learn button { width:100%; }
-@media (max-width:620px) { .fan .bill { width:134px; margin-right:-26px; font-size:.74rem; } .coach { padding:9px 12px; font-size:.92rem; top:4px; } }
+@media (max-width:620px) { .fan .bill { width:134px; margin-right:-26px; font-size:.74rem; } .coach { padding:9px 12px; font-size:.92rem; } }
 /* Machinery */
 .board { position:relative; perspective:420px; }
 .board .bid.flip { animation:flap .26s cubic-bezier(.3,0,.5,1); transform-origin:50% 0; }
@@ -100,3 +100,16 @@ kbd { font:.85em var(--mono); border:1px solid var(--line); border-radius:4px; p
 .volume::-moz-range-thumb { width:18px; height:18px; border-radius:50%; border:1px solid #2c1a08; background:radial-gradient(circle at 35% 30%,#f7dda0,#c08c35 60%,#6d4b1c); }
 .volume.off { opacity:.45; } .volume:focus-visible { outline:3px solid var(--amber); outline-offset:2px; border-radius:6px; }
 @media (max-width:620px) { .top { flex-wrap:nowrap; gap:6px; } .volume { width:60px; min-width:0; margin:0; } .top button { padding:6px 8px; font-size:.8rem; white-space:nowrap; } .brand { font-size:.9rem; white-space:nowrap; } }
+.till { width:fit-content; margin:10px auto 0; padding:5px 18px; border-radius:6px; border:1px solid #2c1a08; background:linear-gradient(180deg,#e2b866,#b07d30 60%,#94651f); color:#241303; box-shadow:inset 0 1px 0 rgba(255,240,200,.6),0 3px 8px rgba(0,0,0,.4); text-align:center; }
+.till b { font:700 1.35rem var(--mono); margin:0 4px; } .till small { font-size:.85rem; font-weight:600; }
+.coach .step { display:flex; justify-content:space-between; gap:12px; }
+.risk { margin-top:4px; } .risk b { color:var(--amber); } .pl small, #hudPnl small { font-size:.85em; }
+/* Walkthrough notes keep one place and size, so nothing moves on Continue: right-hand column when there's room, docked to the bottom when not */
+.coach[hidden] { display:none; } .coach > .row { margin-top:auto; padding-top:10px; } .coach.idle > p, .coach.idle .quiz { opacity:.55; }
+.lesson .odds { min-height:6em; }
+@media (min-width:901px) { .lesson .layout { grid-template-columns:minmax(0,1fr) 340px; } .lesson aside { align-self:stretch; align-content:start; } .coach { position:sticky; top:10px; z-index:5; min-height:450px; } }
+@media (max-width:900px) {
+  .coach { position:fixed; left:0; right:0; bottom:0; z-index:20; width:min(100%,760px); margin:0 auto; min-height:210px; max-height:66vh; overflow-y:auto; border-radius:10px 10px 0 0; box-shadow:0 -8px 26px rgba(0,0,0,.6); }
+  .lesson main { padding-bottom:340px; }
+}
+@media (max-width:620px) { .coach { min-height:262px; } .lesson .odds { min-height:8.5em; } }

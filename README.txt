@@ -14,12 +14,14 @@ FROM THE BOOK
 
 HOUSE RULES (the book does not spell these out)
 - The bidder wins or loses one stake with each opponent
+- Everyone starts with 50 stakes, so nobody can go broke in a 10-hand game
 - The last bidder opens the next hand
 - 0 is the lowest digit (other rule sets rank it highest, as a ten)
 - Optional: a bidder everyone challenges may raise their own bid once
 
 LEARN BY PLAYING
-Two fixed hands, the same every time, with every move explained.
+Four fixed hands, the same every time, with every move explained: catch a bluff,
+get paid as the bidder, plant a false story, and get caught bluffing.
 Edit them in lesson.js; the percentages are calculated from the bills.
 
 AI
@@ -34,3 +36,4 @@ lesson.js  the walkthrough's hands and text
 tests/     node tests/test.js                     rules and odds
            node tests/lesson.test.js              walkthrough replay
            node tests/calibrate.js book|rebid     AI balance and belief accuracy
+           node tests/bluff.js                    how the traders react to bluffs

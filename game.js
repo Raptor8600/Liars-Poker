@@ -14,6 +14,9 @@
     const cap = s => s[0].toUpperCase() + s.slice(1);
     const pct = p => p > 0.995 && p < 1 ? '>99%' : p < 0.005 && p > 0 ? '<1%' : Math.round(p * 100) + '%';
     const cash = x => (x < 0 ? '−$' : x > 0 ? '+$' : '$') + Math.abs(x).toLocaleString('en-US');
+    const START = 50, dollars = x => '$' + x.toLocaleString('en-US'); // everyone sits down with 50 stakes, more than ten lost bids can cost
+    const pile = i => dollars(START * S.stake + S.pnl[i]);
+    const diff = x => x ? `<small class="${tone(x)}">${cash(x)}</small>` : '';
     const tone = x => x > 0 ? 'good' : x < 0 ? 'bad' : '';
 
     let store = { stake: 10, rebid: 0, odds: 1, sound: 1, volume: 0.8, games: 0, best: null };
@@ -33,6 +36,7 @@
             const on = +b.dataset.v === store[seg.dataset.opt]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
         }));
         $('rebidNote').textContent = store.rebid ? 'A common rule for the game, not described in the book.' : 'As the book describes it.';
+        $('stakeNote').textContent = `Everyone sits down with ${dollars(START * store.stake)}. A bidder wins or loses ${dollars(4 * store.stake)} when the bills are counted.`;
         $('record').textContent = store.games ? `${store.games} game${store.games === 1 ? '' : 's'} finished. Best result: ${cash(store.best)}.` : '';
         renderSound();
     }
@@ -48,11 +52,11 @@
         S = {
             rng, hand: 0, stake: store.stake, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: Math.floor(rng() * N),
             // habits[p] = [strong-bill habit, weak-bill habit, neutral habit]
-            habits: CAST.map(c => c.tells ? shuffle(c.tells.slice(), rng) : null), notes: {}, sound: 0, lucky: 0
+            habits: CAST.map(c => c.tells ? shuffle(c.tells.slice(), rng) : null), notes: {}, sound: 0, lucky: 0, lies: 0, caught: 0
         };
-        $('start').hidden = true; $('game').hidden = false; nextHand();
+        document.body.classList.remove('lesson'); $('start').hidden = true; $('game').hidden = false; nextHand();
     }
-    function leave() { clearTimeout(timer); S = H = null; $('coach').hidden = true; spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
+    function leave() { clearTimeout(timer); S = H = null; $('coach').hidden = true; document.body.classList.remove('lesson'); spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
 
     function nextHand() {
         S.hand++;
@@ -121,10 +125,10 @@
     function render(open) {
         const b = H.bid, hit = open || S.open.size ? b.d : -1;
         $('hudHand').textContent = S.lesson ? S.lesson.hands[S.hand - 1].title : `Hand ${S.hand} of ${HANDS} · $${S.stake} per opponent`;
-        $('hudPnl').innerHTML = `Your total: <b class="${tone(S.pnl[0])}">${cash(S.pnl[0])}</b>`;
-        $('seats').innerHTML = CAST.map((c, i) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i ? 'turn' : ''}"><div class="name">${c.name}</div><div class="job">${c.job}</div><div class="pl"><span>Total</span> <b class="${tone(S.pnl[i])}">${cash(S.pnl[i])}</b></div>
+        $('hudPnl').innerHTML = `Your cash: <b>${pile(0)}</b> ${diff(S.pnl[0])}`;
+        $('seats').innerHTML = CAST.map((c, i) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i ? 'turn' : ''}"><div class="name">${c.name}</div><div class="job">${c.job}</div><div class="pl"><span>Cash</span> <b>${pile(i)}</b> ${diff(S.pnl[i])}</div>
             <div class="said">${S.said[i] ? `<span class="${S.said[i] === 'Challenge' ? 'ch' : ''}">${S.said[i]}</span>` : ''}</div><div class="tell">${S.tell[i]}</div>${billHTML(i, open || S.open.has(i), hit)}</div>` : '').join('');
-        $('me').innerHTML = billHTML(0, true, open || S.open.has(0) ? hit : -1) + `<div class="cap">Your bill. Play goes clockwise: you, then ${CAST[1].name.split(' ')[0]}.</div>`;
+        $('me').innerHTML = billHTML(0, true, open || S.open.has(0) ? hit : -1) + `<div class="till"><span>Your cash</span> <b>${pile(0)}</b> ${S.pnl[0] ? `<small>${cash(S.pnl[0])} so far</small>` : ''}</div><div class="cap">Your bill. Play goes clockwise: you, then ${CAST[1].name.split(' ')[0]}.</div>`;
         $('boardLabel').textContent = !b ? 'No bid yet' : b.by === 0 ? (b.rebid ? 'You raised your own bid' : 'You bid') : `${CAST[b.by].name} ${b.rebid ? 'raised their own bid' : 'bid'}`;
         $('boardBid').textContent = b ? cap(say(b.q, b.d)) : '—';
         $('boardSub').textContent = !b ? `${CAST[H.turn].name} open${H.turn ? 's' : ''} the bidding` : H.phase === 'rebid' ? 'Everyone challenged' : `${H.challenges} of ${N - 1} have challenged`;
@@ -147,6 +151,7 @@
         const line = (q, d) => { const held = LP.countOf(me, d), need = Math.max(0, q - held); return `<b>${pct(LP.handOdds(me, N, q, d))}</b> (you hold ${held}, ${need ? `need ${need} more from ${(N - 1) * LP.DIGITS} hidden digits` : 'already covered'})`; };
         $('odds').innerHTML = !on ? (H.phase === 'done' ? 'Everyone has challenged. Counting the bills.' : S.lesson ? 'Read the note, then continue' : `Waiting for ${CAST[H.turn].name}`) : !store.odds && !S.lesson ? 'Your move' :
             `${b ? `${cap(say(b.q, b.d))} is good: ${line(b.q, b.d)}<br>` : ''}${cap(say(pick.q, pick.d))} is good: ${line(pick.q, pick.d)}`;
+        if (on) $('odds').innerHTML += `<div class="risk">${LP.countOf(me, pick.d) ? '' : `<b>Bluff:</b> you hold no ${pick.d}s. `}If it's counted: your bid wins or loses ${dollars((N - 1) * S.stake)}${b && !rebid ? `, a challenge ${dollars(S.stake)}` : ''}.</div>`;
     }
     function renderNotes() {
         const out = [];
@@ -189,6 +194,10 @@
         const what = mine ? `From your bill alone, your bid was ${pct(p)} to be good.` : `From your bill alone, the bid you challenged was ${pct(p)} to be good.`;
         const verdict = sound ? (won ? 'The odds were with you and it paid.' : 'The odds were with you. You were unlucky.')
             : (won ? 'The odds were against you, so this was either a good read or good luck.' : 'The odds were against you, so you needed a read to justify it.');
+        // Bids on a digit you held none of, and whether the table ever made you prove one
+        const lies = H.log.filter(e => e.type === 'bid' && e.by === 0 && !LP.countOf(me, e.d)), caught = mine && !LP.countOf(me, b.d) && !r.good;
+        S.lies += lies.length; S.caught += caught;
+        const bluffed = caught ? ` You were caught bluffing: you held no ${b.d}s.` : lies.length ? ` You bluffed ${lies.length === 1 ? 'once' : lies.length + ' times'} this hand and weren't caught.` : '';
         const rows = H.log.filter(e => e.type === 'bid').map(e => {
             const held = LP.countOf(H.bills[e.by], e.d), tot = H.bills.reduce((s, x) => s + LP.countOf(x, e.d), 0);
             return `<tr><td>${CAST[e.by].name}</td><td>${cap(say(e.q, e.d))}</td><td class="n">${held}${held ? '' : ' (bluff)'}</td><td class="n">${pct(LP.handOdds(H.bills[e.by], N, e.q, e.d))}</td><td class="n ${tot >= e.q ? 'good' : 'bad'}">${tot}, ${tot >= e.q ? 'good' : 'short'}</td></tr>`;
@@ -196,11 +205,11 @@
         // Who pays whom: the bidder settles with each opponent separately
         const others = `${mine ? 'each opponent' : 'each of you'}`, who = mine ? 'You' : CAST[b.by].name;
         const flow = r.good ? `The bid was good, so each challenger pays ${mine ? 'you' : who} $${S.stake}.` : `The bid fell short, so ${mine ? 'you pay' : `${who} pays`} ${others} $${S.stake}.`;
-        const pay = CAST.map((c, i) => `<tr><td>${c.name}${i === b.by ? ' (bidder)' : ''}</td><td class="n ${tone(r.pay[i])}">${cash(r.pay[i])}</td><td class="n ${tone(S.pnl[i])}">${cash(S.pnl[i])}</td></tr>`).join('');
+        const pay = CAST.map((c, i) => `<tr><td>${c.name}${i === b.by ? ' (bidder)' : ''}</td><td class="n ${tone(r.pay[i])}">${cash(r.pay[i])}</td><td class="n">${pile(i)}</td></tr>`).join('');
         const last = S.hand >= HANDS && !S.lesson;
         $('controls').hidden = true; $('debrief').hidden = false;
-        $('debrief').innerHTML = `<h2>${won ? 'You collect' : 'You pay'} <span class="${tone(r.pay[0])}">$${Math.abs(r.pay[0]).toLocaleString('en-US')}</span></h2><p>${what} ${verdict}</p>
-            <div id="pay"><p><b>Who pays:</b> ${flow}</p><table><thead><tr><th>Trader</th><th>This hand</th><th>Total</th></tr></thead><tbody>${pay}</tbody></table></div>
+        $('debrief').innerHTML = `<h2>${won ? 'You collect' : 'You pay'} <span class="${tone(r.pay[0])}">$${Math.abs(r.pay[0]).toLocaleString('en-US')}</span>. You now have ${pile(0)}</h2><p>${what} ${verdict}${bluffed}</p>
+            <div id="pay"><p><b>Who pays:</b> ${flow}</p><table><thead><tr><th>Trader</th><th>This hand</th><th>Cash now</th></tr></thead><tbody>${pay}</tbody></table></div>
             <div class="scroll"><table><thead><tr><th>Bidder</th><th>Bid</th><th>They held</th><th>Odds from their bill</th><th>On the table</th></tr></thead><tbody>${rows}</tbody></table></div>
             <p class="note">Odds count one bill only. They ignore anything learned from other bids.</p><div class="row actions"><button id="nextBtn" class="primary">${last ? 'See the final tally' : 'Next hand'}</button></div>`;
         if (S.lesson) { $('nextBtn').parentElement.remove(); return; }
@@ -209,9 +218,9 @@
     function finish() {
         const me = S.pnl[0]; play(me > 0 ? 'kaching' : 'shut'); store.games++; store.best = store.best === null ? me : Math.max(store.best, me); save();
         const order = CAST.map((c, i) => i).sort((a, b) => S.pnl[b] - S.pnl[a]);
-        $('debrief').innerHTML = `<h2>You finish <span class="${tone(me)}">${me === 0 ? 'even' : (me > 0 ? 'up ' : 'down ') + '$' + Math.abs(me).toLocaleString('en-US')}</span></h2>
-            <p>The odds from your bill were on your side in ${S.sound} of ${HANDS} counts. ${S.lucky ? `You won ${S.lucky} with the odds against you.` : ''}</p>
-            <table><thead><tr><th>Trader</th><th>Result</th></tr></thead><tbody>${order.map(i => `<tr><td>${CAST[i].name}</td><td class="n ${tone(S.pnl[i])}">${cash(S.pnl[i])}</td></tr>`).join('')}</tbody></table>
+        $('debrief').innerHTML = `<h2>You finish with ${pile(0)}, <span class="${tone(me)}">${me === 0 ? 'even' : (me > 0 ? 'up ' : 'down ') + '$' + Math.abs(me).toLocaleString('en-US')}</span></h2>
+            <p>The odds from your bill were on your side in ${S.sound} of ${HANDS} counts. ${S.lucky ? `You won ${S.lucky} with the odds against you.` : ''} ${S.lies ? `You bluffed ${S.lies} time${S.lies === 1 ? '' : 's'} and were caught ${S.caught}.` : 'You never bid a digit you had none of. Try a small bluff next game.'}</p>
+            <table><thead><tr><th>Trader</th><th>Cash</th><th>Won or lost</th></tr></thead><tbody>${order.map(i => `<tr><td>${CAST[i].name}</td><td class="n">${pile(i)}</td><td class="n ${tone(S.pnl[i])}">${cash(S.pnl[i])}</td></tr>`).join('')}</tbody></table>
             <h3>Their habits this game</h3>${CAST.slice(1).map((c, i) => `<p>${c.name}: usually ${S.habits[i + 1][0]} with a strong bill, ${S.habits[i + 1][1]} on a bluff.</p>`).join('')}
             <div class="row actions"><button id="nextBtn" class="primary">Play again</button></div>`;
         $('nextBtn').onclick = newGame; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
@@ -221,10 +230,11 @@
     function startLesson() {
         S = {
             rng: LP.mulberry32(1986), hand: 0, stake: 10, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: 0,
-            habits: CAST.map(c => c.tells ? c.tells.slice() : null), notes: {}, sound: 0, lucky: 0, lesson: { hands: LESSON.hands, need: null, i: -1 }
+            habits: CAST.map(c => c.tells ? c.tells.slice() : null), notes: {}, sound: 0, lucky: 0, lies: 0, caught: 0, lesson: { hands: LESSON.hands, need: null, i: -1 }
         };
         S.habits[2] = [CAST[2].tells[1], CAST[2].tells[0], CAST[2].tells[2]]; // Vic grins when he has nothing
-        $('start').hidden = true; $('game').hidden = false; lessonHand();
+        document.body.classList.add('lesson'); $('start').hidden = true; $('game').hidden = false; window.scrollTo(0, 0); lessonHand();
+        if (getComputedStyle($('coach')).position !== 'fixed') window.scrollTo({ top: document.querySelector('.layout').getBoundingClientRect().top + window.scrollY - 10, behavior: 'instant' }); // the whole table fits from here
     }
     function lessonHand() {
         const x = S.lesson.hands[S.hand++];
@@ -247,7 +257,7 @@
         }
         if (b.you) resetPick();
         if (b.count) { // let the count play out, then explain it
-            $('coach').hidden = true; spot(); $('controls').hidden = true; window.scrollTo({ top: 0 });
+            spot(); $('coach').classList.add('idle'); $('coachGo').disabled = true; bringIn('.board', NEAR);
             countBills(() => { showdown(); coach(text, L.i + 1, x.beats.length, b); });
             return;
         }
@@ -255,10 +265,20 @@
         spot(b.ai ? (b.ai.type === 'challenge' ? '.board' : `#seat${b.ai.p}`) : b.spot);
         coach(text, L.i + 1, x.beats.length, b);
     }
+    // Scrolls only when the thing being explained is off screen, and then brings in as much of the table around it as fits.
+    function bringIn(spot, groups) {
+        const dock = $('coach'), top = 10, bottom = (getComputedStyle(dock).position === 'fixed' ? dock.getBoundingClientRect().top : window.innerHeight) - 10;
+        const box = (list) => { const r = list.map((q) => document.querySelector(q)).filter((e) => e && e.offsetHeight).map((e) => e.getBoundingClientRect()); return { top: Math.min(...r.map((x) => x.top)), bottom: Math.max(...r.map((x) => x.bottom)) }; };
+        const s = box([spot]); if (!Number.isFinite(s.top) || (s.top >= top - 2 && s.bottom <= bottom + 2)) return;
+        const fits = (g) => g.bottom - g.top <= bottom - top, b = groups.map(box).find((g) => fits(g) && g.top <= s.top && g.bottom >= s.bottom) || s;
+        const by = b.top < top || !fits(b) ? b.top - top : b.bottom - bottom;
+        window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+    const NEAR = [['.table', '#controls'], ['.board', '#me', '#controls'], ['.table'], ['#seats', '.board'], ['.board', '#me']];
     function coach(html, i, n, b) {
         const last = i === n, end = last && S.hand === S.lesson.hands.length;
-        $('coach').hidden = false;
-        $('coach').innerHTML = `<div class="step">Step ${i} of ${n}</div><p>${html}</p>${b.quiz ? `<div class="quiz">${b.options.map((o, k) => `<button data-k="${k}">${o[0]}</button>`).join('')}</div><p class="reply" role="status"></p>` : ''}<div class="row">${b.you ? '' : end ? '<button id="coachGo">Play a real game</button><button id="coachAgain" class="plain">Replay the walkthrough</button>' : `<button id="coachGo">${last ? 'Next hand' : 'Continue'}</button>`}<button id="coachQuit" class="plain">${end ? 'Back to the menu' : 'Leave walkthrough'}</button></div>`;
+        $('coach').hidden = false; $('coach').classList.remove('idle');
+        $('coach').innerHTML = `<div class="step"><span>Step ${i} of ${n}</span><span>Your cash: ${pile(0)}</span></div><p>${html}</p>${b.quiz ? `<div class="quiz">${b.options.map((o, k) => `<button data-k="${k}">${o[0]}</button>`).join('')}</div><p class="reply" role="status"></p>` : ''}<div class="row">${b.you ? '' : end ? '<button id="coachGo">Play a real game</button><button id="coachAgain" class="plain">Replay the walkthrough</button>' : `<button id="coachGo">${last ? 'Next hand' : 'Continue'}</button>`}<button id="coachQuit" class="plain">${end ? 'Back to the menu' : 'Leave walkthrough'}</button></div>`;
         if ($('coachGo')) { $('coachGo').onclick = end ? () => { $('coach').hidden = true; newGame(); } : last ? lessonHand : lessonNext; $('coachGo').focus({ preventScroll: true }); }
         if (b.quiz) { // Continue unlocks on the right answer; wrong ones explain why and let you retry
             $('coachGo').disabled = true;
@@ -270,9 +290,8 @@
         }
         if ($('coachAgain')) $('coachAgain').onclick = startLesson;
         $('coachQuit').onclick = leave;
-        if (b.you) $('controls').scrollIntoView({ block: 'nearest' });
-        else if (b.spot === '#pay') { const y = $('pay').getBoundingClientRect(); window.scrollTo({ top: Math.max(0, window.scrollY + y.top - $('coach').offsetHeight - 24) }); }
-        else window.scrollTo({ top: 0 });
+        const at = document.querySelector('.spot');
+        if (at) bringIn('.spot', NEAR);
     }
 
     /* ---------- Events ---------- */

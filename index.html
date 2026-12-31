@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Liar's Poker · Bond Floor, 1986</title>
 <meta name="description" content="Bluff, count and call against four AI bond traders in the dollar-bill game from 1980s Wall Street.">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.2">
 </head>
 <body>
 <div class="ticker" aria-hidden="true"><div id="tape"></div></div>
@@ -22,9 +22,10 @@
   <p class="lead">Bid on how many of a digit appear across every bill at the table. Bid too high and you pay the whole table. Doubt the wrong trader and you pay them.</p>
   <div class="fan" aria-hidden="true"><div class="bill"><i>B</i> 48813276 <i>K</i></div><div class="bill"><i>B</i> 77724091 <i>D</i></div><div class="bill"><i>B</i> 30569148 <i>H</i></div></div>
   <div class="setup">
-    <div class="learn"><button id="learnBtn">New here? Learn by playing</button><p class="note">Two set hands with every move explained. No bond or poker knowledge needed.</p></div>
+    <div class="learn"><button id="learnBtn">New here? Learn by playing</button><p class="note">Four set hands with every move explained, including when to bluff. No bond or poker knowledge needed.</p></div>
     <fieldset><legend>Stake, per opponent</legend><div class="seg" data-opt="stake">
-      <button data-v="1">$1</button><button data-v="10">$10</button><button data-v="100">$100</button></div></fieldset>
+      <button data-v="1">$1</button><button data-v="10">$10</button><button data-v="100">$100</button></div>
+      <p class="note" id="stakeNote"></p></fieldset>
     <fieldset><legend>When everyone challenges</legend><div class="seg" data-opt="rebid">
       <button data-v="0">Count the bills</button><button data-v="1">Bidder may raise once</button></div>
       <p class="note" id="rebidNote"></p></fieldset>
@@ -39,7 +40,6 @@
   <div class="hud"><span id="hudHand"></span><span id="hudPnl"></span><button id="quitBtn">Leave table</button></div>
   <div class="layout">
     <div class="floor">
-    <div id="coach" class="coach" aria-live="polite" hidden></div>
     <div class="table">
       <div id="seats" class="seats"></div>
       <div class="board" aria-live="polite"><div id="boardLabel" class="label"></div><div id="boardBid" class="bid"></div><div id="lights" class="lights" aria-hidden="true"></div><div id="boardSub" class="sub"></div><div id="lever" class="lever" aria-hidden="true"><i></i></div></div>
@@ -56,6 +56,7 @@
       <div id="debrief" class="debrief panel" hidden></div>
     </div>
     <aside>
+      <div id="coach" class="coach" aria-live="polite" hidden></div>
       <div class="panel"><h2>This hand</h2><ol id="log" class="log"></ol></div>
       <div class="panel"><h2>Your notebook</h2><div id="notes" class="notes"></div></div>
     </aside>
@@ -70,19 +71,21 @@
     <li>A bid such as "three 6s" claims there are <b>at least</b> three 6s across all the bills, including the bidder's own.</li>
     <li>Play moves clockwise. Bid higher or challenge. Higher means the same count of a higher digit, or more of any digit. 9 is the top digit and 0 the lowest.</li>
     <li>A challenge alone doesn't end the hand. The bills are only counted once <b>every</b> other player challenges the same bid. If anyone raises first, all challenges are wiped. Challenging costs nothing until there's a count.</li>
-    <li>If the bid is good, every opponent pays the bidder one stake. If it isn't, the bidder pays each of them. At $10 per opponent, the bidder wins or loses $40 and each challenger wins or loses $10. Totals carry over from hand to hand.</li>
+    <li>If the bid is good, every opponent pays the bidder one stake. If it isn't, the bidder pays each of them. At $10 per opponent, the bidder wins or loses $40 and each challenger wins or loses $10. Everyone sits down with 50 stakes ($500 at $10), and your cash carries over from hand to hand.</li>
   </ul>
+  <h3>Bluffing</h3>
+  <p>You may bid any digit, whether you hold it or not. With 5 6 5 7 7 5 2 1 you could open with three 1s: it hides your 5s, and someone may believe you and bid 1s too high. A bluff only costs you if everyone challenges it, so small, early bluffs are the safest. Once a hand is counted everyone sees every bill, and the traders trust proven bluffers less.</p>
   <h3>From the book, and not</h3>
-  <p>The bidding, the digit order, the clockwise play and the all-must-challenge rule follow Michael Lewis's description in <i>Liar's Poker</i> (1989). The book doesn't spell out payoffs, who opens or raising your own bid, so those come from common rules for the dollar-bill game: one stake per opponent, the last bidder opens the next hand, and an optional single raise.</p>
+  <p>The bidding, the digit order, the clockwise play and the all-must-challenge rule follow Michael Lewis's description in <i>Liar's Poker</i> (1989). The book doesn't spell out payoffs, who opens or raising your own bid, so those come from common rules for the dollar-bill game: one stake per opponent, a 50-stake starting pile, the last bidder opens the next hand, and an optional single raise.</p>
   <p>The traders here are invented. This is an unofficial fan project, not connected to the author or publisher.</p>
   <h3>Reading the table</h3>
   <p>Each trader has habits when bidding. One tends to show up with a strong bill and another with a weak one, but not every time, and they're reshuffled every game. Your notebook keeps score.</p>
   <p>Keys: <kbd>0</kbd>–<kbd>9</kbd> digit, <kbd>↑</kbd><kbd>↓</kbd> count, <kbd>Enter</kbd> bid or next, <kbd>C</kbd> challenge.</p>
   <form method="dialog"><button class="primary">Close</button></form>
 </dialog>
-<script src="engine.js"></script>
-<script src="lesson.js"></script>
-<script src="sound.js"></script>
-<script src="game.js"></script>
+<script src="engine.js?v=1.2"></script>
+<script src="lesson.js?v=1.2"></script>
+<script src="sound.js?v=1.2"></script>
+<script src="game.js?v=1.2"></script>
 </body>
 </html>

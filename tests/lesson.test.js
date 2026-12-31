@@ -16,6 +16,8 @@ const pays = L.hands.map(x => {
     x.beats.filter(b => b.quiz).forEach(b => assert.strictEqual(b.options.filter(o => o[1]).length, 1));
     opener = h.bid.by; const r = h.settle(10); console.log(r); return r.pay;
 });
-assert.deepStrictEqual(pays, [[10, 10, -40, 10, 10], [40, -10, -10, -10, -10]]);
+assert.deepStrictEqual(pays, [[10, 10, -40, 10, 10], [40, -10, -10, -10, -10], [10, 10, 10, 10, -40], [-40, 10, 10, 10, 10]]);
+// Every running total the text mentions has to match the money
+let mine = 500; pays.forEach((p, i) => { mine += p[0]; assert(L.hands[i].beats.some(b => b.after && (b.say || '').includes('$' + mine)), `hand ${i + 1} names $${mine}`); });
 const x = L.hands.flatMap(h => h.beats.map(b => (b.say || '').replace(/<[^>]+>/g, '').match(/[\d]+%/g))).filter(Boolean); console.log('percentages shown', JSON.stringify(x));
 console.log('walkthrough is legal and pays as described');
