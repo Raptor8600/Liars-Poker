@@ -292,9 +292,10 @@
     // Who goes in what order this hand, starting with the opener
     const first = i => i ? CAST[i].name.split(' ')[0] : 'you';
     const openerNow = () => H.log.length ? H.log[0].by : H.turn;
-    const badge = i => S.drawing ? '' : `<i class="ord" title="Place in this hand\'s order">${(i - openerNow() + N) % N + 1}</i>`;
+    const badge = i => S.drawing || S.unspun ? '' : `<i class="ord" title="Place in this hand\'s order">${(i - openerNow() + N) % N + 1}</i>`;
     function lineUp() {
         if (S.drawing) return 'The wheel picks who opens. Tap it to skip.';
+        if (S.unspun) return 'Nobody has opened yet.';
         const from = openerNow(), order = Array.from({ length: N }, (_, k) => (from + k) % N);
         return `Order this hand: ${order.map(i => i ? first(i) : '<b>you</b>').join(', ')}. You're ${['first', 'second', 'third', 'fourth', 'last'][order.indexOf(0)]}.`;
     }
@@ -314,12 +315,12 @@
         document.querySelector('.table').classList.toggle('drawing', !!S.drawing);
         $('hudHand').textContent = S.lesson ? S.lesson.hands[S.hand - 1].title : S.daily ? `Daily no. ${CAREER.dayNumber(S.daily.key)}${S.daily.scored ? '' : ' (practice)'} · Hand ${S.hand} of ${HANDS}` : S.tears ? `No Tears · Hand ${S.hand} · ${dollars(S.stake)} per opponent` : `Hand ${S.hand} of ${HANDS} · $${S.stake} per opponent${S.level === 1 ? '' : ` · ${LEVEL[S.level]}`}`;
         $('hudPnl').innerHTML = `Your cash: <b>${pile(0)}</b> ${diff(S.pnl[0])}`;
-        $('seats').innerHTML = CAST.map((c, i) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i && !S.drawing ? 'turn' : ''}"><div class="name"><button class="who" aria-label="About ${c.name}: ${c.type}">${badge(i)}${c.name}</button>${bulb(i)}</div><div class="job">${c.job}</div><div class="type">${c.type}</div><div class="pl"><span>Cash</span> <b>${pile(i)}</b> ${diff(S.pnl[i])}</div>
+        $('seats').innerHTML = CAST.map((c, i) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i && !S.drawing && !S.unspun ? 'turn' : ''}"><div class="name"><button class="who" aria-label="About ${c.name}: ${c.type}">${badge(i)}${c.name}</button>${bulb(i)}</div><div class="job">${c.job}</div><div class="type">${c.type}</div><div class="pl"><span>Cash</span> <b>${pile(i)}</b> ${diff(S.pnl[i])}</div>
             <div class="said">${S.said[i] ? `<span class="${S.said[i] === 'Challenge' ? 'ch' : ''}">${S.said[i]}</span>` : ''}</div><div class="tell">${S.tell[i] || `<span class="stand-in">${c.type}</span>`}</div>${billHTML(i, open || S.open.has(i), hit)}</div>` : '').join('');
         $('me').innerHTML = billHTML(0, true, open || S.open.has(0) ? hit : -1) + `<div class="till">${badge(0)}${bulb(0)}<span>Your cash</span> <b>${pile(0)}</b> ${S.pnl[0] ? `<small>${cash(S.pnl[0])} so far</small>` : ''}</div><div class="cap">${lineUp()}</div>`;
         $('boardLabel').textContent = !b ? 'No bid yet' : b.by === 0 ? (b.rebid ? 'You raised your own bid' : 'You bid') : `${CAST[b.by].name} ${b.rebid ? 'raised their own bid' : 'bid'}`;
         $('boardBid').textContent = b ? cap(say(b.q, b.d)) : '—';
-        $('boardSub').textContent = S.drawing ? 'Spinning for who opens' : !b ? `${CAST[H.turn].name} open${H.turn ? 's' : ''}${S.hand === 1 ? ', drawn at random' : " (made the last bid)"}` : H.phase === 'rebid' ? 'Everyone challenged' : `${H.challenges} of ${N - 1} have challenged`;
+        $('boardSub').textContent = S.drawing ? 'Spinning for who opens' : S.unspun ? 'Nobody has opened yet' : !b ? `${CAST[H.turn].name} open${H.turn ? 's' : ''}${S.hand === 1 ? ', drawn at random' : " (made the last bid)"}` : H.phase === 'rebid' ? 'Everyone challenged' : `${H.challenges} of ${N - 1} have challenged`;
         // One light per opponent. A raise puts them all out.
         $('lights').innerHTML = b ? Array.from({ length: N - 1 }, (_, k) => `<i class="${k < (H.phase === 'turn' ? H.challenges : N - 1) ? 'on' : ''}"></i>`).join('') : '';
         const bids = H.log.filter(e => e.type === 'bid');
@@ -487,7 +488,7 @@
         pick = { q: 1, d: 0 };
         S = {
             rng: LP.mulberry32(1986), hand: 0, stake: 10, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: 0,
-            habits: CAST.map(c => c.tells ? c.tells.slice() : null), notes: {}, sound: 0, lucky: 0, lies: 0, caught: 0, lesson: { hands: LESSON.hands, need: null, i: -1 }
+            habits: CAST.map(c => c.tells ? c.tells.slice() : null), notes: {}, sound: 0, lucky: 0, lies: 0, caught: 0, unspun: true, lesson: { hands: LESSON.hands, need: null, i: -1 } // unspun: nobody knows the order until the wheel step
         };
         S.habits[2] = [CAST[2].tells[1], CAST[2].tells[0], CAST[2].tells[2]]; // Vic grins when he has nothing
     }
@@ -548,6 +549,12 @@
             play(type === 'bid' ? 'lever' : 'knock');
         }
         if (b.you) resetPick();
+        if (b.wheel) { // spin first, then explain where it landed
+            const landed = () => { S.unspun = false; render(); spot(b.spot); coach(text, L.i + 1, x.beats.length, b); };
+            if (!FX.on()) return landed();
+            spot(); $('coach').classList.add('idle'); $('coachGo').disabled = $('coachBack').disabled = true;
+            FX.wheel(CAST.map((c, i) => cap(first(i))), x.opener, landed); bringIn('.wheel svg', []); return;
+        }
         if (b.count) { // let the count play out, then explain it
             spot(); if (!quiet) { $('coach').classList.add('idle'); $('coachGo').disabled = $('coachBack').disabled = true; bringIn('.board', NEAR); }
             countBills(() => { showdown(); coach(text, L.i + 1, x.beats.length, b); });

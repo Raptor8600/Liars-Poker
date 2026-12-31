@@ -20,4 +20,6 @@ assert.deepStrictEqual(pays, [[10, 10, -40, 10, 10], [40, -10, -10, -10, -10], [
 // Every running total the text mentions has to match the money
 let mine = 500; pays.forEach((p, i) => { mine += p[0]; assert(L.hands[i].beats.some(b => b.after && (b.say || '').includes('$' + mine)), `hand ${i + 1} names $${mine}`); });
 const x = L.hands.flatMap(h => h.beats.map(b => (b.say || '').replace(/<[^>]+>/g, '').match(/[\d]+%/g))).filter(Boolean); console.log('percentages shown', JSON.stringify(x));
+// One spin, in the first hand, before anybody bids
+assert.deepStrictEqual(L.hands.map(h => h.beats.filter(b => b.wheel).length), [1, 0, 0, 0]); assert(L.hands[0].beats.findIndex(b => b.wheel) < L.hands[0].beats.findIndex(b => b.ai || b.you));
 console.log('walkthrough is legal and pays as described');

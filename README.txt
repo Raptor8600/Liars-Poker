@@ -16,7 +16,8 @@ THE FOUR TRADERS
 Each plays a different way (STYLES in engine.js) and the desks say so. The wording
 matches how they measure: Vic holds none of the digit on about 47% of his bids,
 Anita 23%, Ned 7%, Hal 1%. Re-check with node tests/people.js after any tuning.
-A wheel shows the random first opener; later hands start with the last bidder.
+A wheel shows the random first opener (always Hal in the walkthrough); later hands
+start with the last bidder.
 
 DIFFICULTY
 Easy, Normal or Hard in regular games (LEVELS in engine.js). The daily, No Tears and
