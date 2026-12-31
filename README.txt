@@ -28,7 +28,9 @@ changes every hand (SCENES in game.js) and is invented.
 DAILY, RECORD AND ACHIEVEMENTS
 One daily a day: the same ten deals for everyone, $10 stakes, count-the-bills rule.
 The first run is scored and saved after every hand; replays are practice. Everything
-is kept in the browser's localStorage, and nothing is sent anywhere.
+is kept in the browser's localStorage, and nothing is sent anywhere. It isn't live:
+the date picks the bills, and there are no other players and no leaderboard. Results
+are compared by copying them (shareDaily and shareTears in career.js).
 
 NO TEARS
 No last hand. $500 to start, $10 per opponent, doubling every ten hands. Cash out
@@ -51,6 +53,7 @@ FILES
 engine.js  rules, odds and AI (no page code)
 game.js    table, controls, debrief and walkthrough
 career.js  daily deals, streaks, career record and achievements
+fx.js      movement: the deal, the spinning board, the count, the money
 sound.js   mechanical sounds, made in code (no audio files)
 lesson.js  the walkthrough's hands and text
 tests/     node tests/test.js                     rules and odds

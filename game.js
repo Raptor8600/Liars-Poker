@@ -26,6 +26,7 @@
     let quiet = false; // on while Previous replays the walkthrough behind the scenes
     const play = name => { if (!quiet && store.sound && store.volume > 0) SND.play(name); };
     SND.setVolume(store.volume);
+    FX.set({ speed: PACE / 1050, muted: () => quiet, sound: play });
 
     // One moment per hand, over a single afternoon. Invented, in the spirit of the book: played at work, between trades.
     const SCENES = [
@@ -72,6 +73,8 @@
         $('rebidNote').textContent = store.rebid ? 'If everyone challenges your bid, you get a choice: have the bills counted, or raise your own bid once. A raise wipes the challenges and everyone decides again. If they all challenge the new bid too, the bills are counted. The traders can do it as well, so a bid you thought was finished can grow. A common rule, not from the book.' : 'Once all four others challenge a bid, the bills are turned over and counted straight away. This is how the book describes it.';
         $('stakeNote').textContent = `Everyone sits down with ${dollars(START * store.stake)}. A bidder wins or loses ${dollars(4 * store.stake)} when the bills are counted.`;
         $('record').textContent = store.games ? `${store.games} game${store.games === 1 ? '' : 's'} finished. Best result: ${bestGame()}.` : '';
+        // One line that says what's set, so the options can stay closed
+        $('optSummary').textContent = [`$${store.stake} per opponent`, store.rebid ? 'bidder may raise once' : 'count when everyone challenges', store.odds ? 'odds shown' : 'odds hidden'].join(', ');
         renderDaily(); renderTears(); renderSound();
     }
     /* ---------- Daily game and career record ---------- */
@@ -80,7 +83,8 @@
     function renderDaily() {
         const key = today(), done = store.daily.results[key], run = openRun(), streak = CAREER.liveStreak(store.daily, key), no = CAREER.dayNumber(key);
         $('dailyBtn').textContent = done !== undefined ? `Replay daily no. ${no} for practice` : run ? `Continue daily no. ${no}, hand ${run.hand + 1}` : `Play daily no. ${no}`;
-        $('dailyNote').textContent = (done !== undefined ? `Today's result: ${done ? cash(done) : 'even'}. New deals at midnight.` : 'The same ten deals for everyone today, at $10. One scored try.') + (streak ? ` Streak: ${days(streak)}.` : '');
+        $('dailyShare').hidden = done === undefined; $('dailyShare').textContent = 'Copy today\'s result';
+        $('dailyNote').textContent = (done !== undefined ? `Today's result: ${done ? cash(done) : 'even'}. New deals at midnight.` : 'The same ten deals for everyone today, at $10. One scored try.') + (streak ? ` Streak: ${days(streak)}.` : '') + ' Not live: you play computer traders, and your score stays in this browser.';
     }
     // Best results are kept in stakes. Saves from before that only have dollars, with no record of the stake.
     const bestGame = () => { const b = store.bestStakes; return typeof b === 'number' ? b ? `${b > 0 ? '+' : '−'}${Math.abs(b)} stake${Math.abs(b) === 1 ? '' : 's'}` : 'Even' : store.best === null ? 'None yet' : `${cash(store.best)}, stake unknown`; };
@@ -100,6 +104,19 @@
             <ul class="tags">${CAREER.BADGES.map(b => `<li class="${store.badges[b.id] ? 'got' : ''}"><b>${b.name}</b><span>${b.how}</span>${store.badges[b.id] ? '<em>Earned</em>' : ''}</li>`).join('')}</ul>`;
         $('career').showModal(); $('career').scrollTop = 0;
     }
+    // Copies a result, or selects it to copy by hand where the browser won't allow that
+    async function copyResult(text, btn, shown) {
+        let ok = false;
+        try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+            const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.className = 'offscreen'; document.body.appendChild(t); t.select();
+            try { ok = document.execCommand('copy'); } catch (e2) { /* fall through to selecting it */ }
+            t.remove();
+        }
+        if (!ok && shown) getSelection().selectAllChildren(shown);
+        play('key'); btn.textContent = ok ? 'Copied. Paste it anywhere' : shown ? 'Selected. Press Ctrl+C to copy' : 'Couldn\'t copy in this browser'; btn.focus({ preventScroll: true });
+    }
+    const shareBox = text => `<div class="sharebox"><pre id="shareText">${text}</pre><button id="shareBtn">Copy result</button></div>`; // our own text only
+    const wireShare = () => { const b = $('shareBtn'), t = $('shareText'); if (b) b.onclick = () => copyResult(t.textContent, b, t); };
     const earned = list => list.map(b => `<p class="earned"><b>${b.name}</b> ${b.how}</p>`).join('');
     // The daily is saved after every hand, so you can leave and pick it up later the same day
     function startDaily() {
@@ -128,7 +145,7 @@
         if (!daily || !daily.key) daily = null; // buttons pass their click event
         const seed = daily ? CAREER.seed(daily.key, 0) : late ? CAREER.seed(`tears ${late.id}`, 0) : params.has('seed') ? +params.get('seed') : Math.floor(Math.random() * 2 ** 32), rng = LP.mulberry32(seed);
         S = {
-            rng, daily, tears: late && { id: late.id }, press: Array(N).fill(0), buys: Array(N).fill(0), game: CAREER.newGame(), counts: !daily || daily.scored, oddsOff: !store.odds, hand: 0, stake: daily || late ? 10 : store.stake, rebid: daily || late ? 0 : store.rebid, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: Math.floor(rng() * N),
+            rng, daily, tears: late && { id: late.id }, marks: '', press: Array(N).fill(0), buys: Array(N).fill(0), game: CAREER.newGame(), counts: !daily || daily.scored, oddsOff: !store.odds, hand: 0, stake: daily || late ? 10 : store.stake, rebid: daily || late ? 0 : store.rebid, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: Math.floor(rng() * N),
             // habits[p] = [strong-bill habit, weak-bill habit, neutral habit]
             habits: CAST.map(c => c.tells ? shuffle(c.tells.slice(), rng) : null), notes: {}, sound: 0, lucky: 0, lies: 0, caught: 0
         };
@@ -136,7 +153,7 @@
         if (saved) Object.assign(S, JSON.parse(JSON.stringify(saved.state)), { hand: saved.hand });
         document.body.classList.remove('lesson'); $('start').hidden = true; $('game').hidden = false; nextHand();
     }
-    function leave() { clearTimeout(timer); S = H = null; $('coach').hidden = true; document.body.classList.remove('lesson'); spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
+    function leave() { clearTimeout(timer); FX.clear(); S = H = null; $('coach').hidden = true; document.body.classList.remove('lesson'); spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
 
     function nextHand() {
         S.hand++;
@@ -151,17 +168,20 @@
         S.said = Array(N).fill(''); S.tell = Array(N).fill(''); S.shown = [];
         S.open = new Set();
         $('debrief').hidden = true; $('controls').hidden = false;
-        if (S.tears) lateScene(S.hand); else scene(...SCENES[(S.hand - 1) % SCENES.length]); play('paper'); step();
+        if (S.tears) lateScene(S.hand); else scene(...SCENES[(S.hand - 1) % SCENES.length]); step(dealt());
     }
 
     /* ---------- Turn loop ---------- */
-    function step() {
+    // Deals the bills on screen and returns how long that takes, so nobody bids before you've seen yours
+    let fresh = false;
+    const dealt = () => { fresh = true; return FX.dealTime(); };
+    function step(wait = 0) {
         clearTimeout(timer);
         if (S.lesson) return lessonNext(); // only your own moves come through here
         if (H.phase === 'done') { render(); timer = setTimeout(() => countBills(showdown), PACE); return; }
         if (H.turn === 0) resetPick();
         render();
-        if (H.turn !== 0) timer = setTimeout(aiMove, PACE);
+        if (H.turn !== 0) timer = setTimeout(aiMove, PACE + wait);
     }
     function aiMove() {
         const p = H.turn, c = CAST[p];
@@ -174,10 +194,11 @@
         } else { S.tell[p] = ''; act(p, a.type); }
     }
     function act(p, type, q, d) {
+        const lit = quiet ? [] : FX.litNow();
         if (type === 'bid') { H.makeBid(p, q, d); S.said = S.said.map((s, i) => i === p ? cap(say(q, d)) : ''); }
         else if (type === 'count') { H.count(p); S.said[p] = 'Count them'; }
         else { H.challenge(p); S.said[p] = 'Challenge'; }
-        play(type === 'bid' ? 'lever' : 'knock'); step(); if (type === 'bid') pull();
+        play(type === 'bid' ? 'lever' : 'knock'); step(); if (type === 'bid') pull(p, lit); else if (type === 'challenge') FX.challenge(p);
     }
 
     /* ---------- Controls ---------- */
@@ -204,9 +225,10 @@
 
     /* ---------- Rendering (all text here is our own, never user input) ---------- */
     function billHTML(i, open, hit) {
+        let left = S.shownHits && i in S.shownHits ? S.shownHits[i] : 8; // during a count, matches light up one at a time
         if (!open) return '<div class="bill back" aria-label="Hidden bill">● ● ● ●</div>';
         const l = S.letters[i];
-        return `<div class="bill"><i>B</i> ${H.bills[i].map(x => `<b class="${x === hit ? 'hit' : ''}">${x}</b>`).join('')} <i>${l}</i></div>`;
+        return `<div class="bill"><i>B</i> ${H.bills[i].map(x => `<b class="${x === hit && left-- > 0 ? 'hit' : ''}">${x}</b>`).join('')} <i>${l}</i></div>`;
     }
     // Who goes in what order this hand, starting with the opener
     const first = i => i ? CAST[i].name.split(' ')[0] : 'you';
@@ -241,6 +263,7 @@
         $('log').innerHTML = H.log.map(e => `<li class="${e.type === 'bid' ? '' : 'c'}">${CAST[e.by].name}: ${e.type === 'bid' ? `<b>${say(e.q, e.d)}</b>${e.rebid ? ' (raised own bid)' : ''}<small>${howRaised(e, bids[bids.indexOf(e) - 1])}</small>` : 'challenge'}</li>`).join('') || '<li class="c">No bids yet</li>';
         $('log').scrollTop = 1e6;
         renderNotes(); renderControls();
+        if (fresh) { fresh = false; if (FX.on()) FX.deal(Array.from({ length: N }, (_, k) => (H.turn + k) % N)); else play('paper'); }
     }
     const atRisk = x => S.tears ? Math.min(x, cashOf(0)) : x;
     function renderControls() {
@@ -282,13 +305,18 @@
     function countBills(done) {
         if (quiet) { CAST.forEach((c, i) => S.open.add(i)); done(); return; }
         const b = H.bid, order = Array.from({ length: N }, (_, k) => (b.by + 1 + k) % N); let total = 0, k = 0;
+        S.shownHits = {};
         const next = () => {
-            if (k === N) { timer = setTimeout(done, PACE * 0.5); return; }
+            if (k === N) { if (total < b.q) { FX.missed(); play('thud'); } S.shownHits = null; timer = setTimeout(done, PACE * 0.5); return; }
             const i = order[k++]; let left = LP.countOf(H.bills[i], b.d);
-            S.open.add(i); play('paper'); show();
+            S.open.add(i); S.shownHits[i] = 0; play('paper'); show(); FX.turnOver(i);
+            const matches = [...document.querySelectorAll(`${i ? `#seat${i}` : '#me'} .bill b`)].filter(e => +e.textContent === b.d);
             const tick = () => {
                 if (!left) { timer = setTimeout(next, PACE * 0.32); return; }
-                left--; total++; play('tally'); show(); flip(); timer = setTimeout(tick, PACE * 0.13);
+                const e = matches[S.shownHits[i]++]; left--; total++; play('tally'); $('boardBid').textContent = total; flip();
+                if (e) { e.classList.add('hit'); FX.match(e); }
+                if (total === b.q) { FX.made(); play('made'); }
+                timer = setTimeout(tick, PACE * 0.17);
             };
             timer = setTimeout(tick, PACE * 0.24);
         };
@@ -297,19 +325,24 @@
     }
     const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
     const flip = () => restart($('boardBid'), 'flip');
-    const pull = () => { if (quiet) return; restart($('lever'), 'pull'); flip(); };
+    // The lever comes down, the board spins to the new bid, and any lit bulbs die out
+    const pull = (p, lit) => {
+        if (quiet) return;
+        restart($('lever'), 'pull'); FX.goDark(lit); FX.spoke(p);
+        if (FX.on()) FX.spin(...cap(say(H.bid.q, H.bid.d)).split(' ')); else flip();
+    };
     function showdown() {
         const r = H.settle(S.stake), b = H.bid, me = H.bills[0], mine = b.by === 0;
         const full = Math.abs(r.pay[0]);
         if (S.tears) r.pay = LP.cover(r.pay, b.by, cashOf(0));
         const allIn = Math.abs(r.pay[0]) < full;
-        r.pay.forEach((x, i) => { S.pnl[i] += x; });
+        const before = CAST.map((c, i) => cashOf(i)); r.pay.forEach((x, i) => { S.pnl[i] += x; });
         S.shown.forEach(s => { const n = S.notes[s.p + s.habit] ??= { n: 0, held: 0 }; n.n++; n.held += s.held; });
         LP.updateRep(S.rep, H); if (S.press) LP.updatePress(S.press, H);
         const knew = S.known; S.known = !!S.press && S.press[0] > LP.PRESS.from; S.opener = b.by;
         const p = LP.handOdds(me, N, b.q, b.d), won = r.pay[0] > 0, sound = mine ? p >= 0.5 : p < 0.5;
         S.sound += sound; if (won && !sound) S.lucky++;
-        play(won ? 'kaching' : 'shut'); render(true);
+        play(won ? 'kaching' : 'shut'); render(true); FX.pay(r.pay, b.by, before, CAST.map((c, i) => cashOf(i)), dollars);
         $('boardLabel').textContent = `${mine ? 'You' : CAST[b.by].name} bid ${say(b.q, b.d)}`;
         $('boardBid').textContent = `${r.total} on the table`; $('boardSub').textContent = r.good ? 'The bid is good' : 'The bid falls short';
         const what = mine ? `From your bill alone, your bid was ${pct(p)} to be good.` : `From your bill alone, the bid you challenged was ${pct(p)} to be good.`;
@@ -339,25 +372,27 @@
             <p class="note">Odds count one bill only. They ignore anything learned from other bids.${last || S.lesson ? '' : ` ${cap(first(b.by))} made the last bid, so ${first(b.by)} open${b.by ? 's' : ''} the next hand.`}</p><div class="row actions">${S.tears && !broke ? `<button id="cashBtn">Cash out ${pile(0)}</button>` : ''}<button id="nextBtn" class="primary">${last ? 'See the final tally' : 'Next hand'}</button></div>`;
         if (S.lesson) { $('nextBtn').parentElement.remove(); return; }
         if ($('cashBtn')) $('cashBtn').onclick = () => { S.closing = CAREER.endTears(store, cashOf(0), S.hand, START * CAREER.TEARS.stake); save(); finishTears(); };
-        $('nextBtn').onclick = broke ? finishTears : last ? finish : nextHand; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
+        $('nextBtn').onclick = broke ? finishTears : last ? finish : nextHand; $('nextBtn').focus({ preventScroll: true });
+        const btn = $('nextBtn'); timer = setTimeout(() => { if (btn.isConnected) $('debrief').scrollIntoView({ block: 'nearest', behavior: FX.on() ? 'smooth' : 'auto' }); }, FX.payTime()); // let the money land first
     }
     // Records a counted hand as soon as it's settled, and the whole game with the last one
     function keepScore(r, p, last) {
         const f = CAREER.readHand(H.log, H.bid, r.good, p, (i, d) => LP.countOf(H.bills[i], d));
         if (store.odds) S.oddsOff = false;
+        S.marks += r.pay[0] > 0 ? 'w' : 'l';
         const fresh = CAREER.addHand(store, S.game, f, r.pay[0]);
         if (S.tears) {
             S.top = Math.max(S.top || 0, cashOf(0));
             if (last) S.closing = CAREER.endTears(store, 0, S.hand, START * CAREER.TEARS.stake); // broke counts at once, so closing the page can't undo it
             else store.tears.run = { id: S.tears.id, hand: S.hand, state: snapshot() };
-        } else if (last) S.closing = CAREER.addGame(store, S.game, S.pnl, S.stake, S.oddsOff, S.daily && S.daily.key);
+        } else if (last) S.closing = CAREER.addGame(store, S.game, S.pnl, S.stake, S.oddsOff, S.daily && S.daily.key, S.marks);
         else if (S.daily) store.daily.run = { key: S.daily.key, hand: S.hand, state: snapshot() };
         save(); return fresh;
     }
     // What a sitting needs to carry on later. Habits come back from the seed.
     function snapshot() {
-        const { pnl, rep, press, buys, opener, notes, sound, lucky, lies, caught, game, oddsOff, top, known } = S;
-        return JSON.parse(JSON.stringify({ pnl, rep, press, buys, opener, notes, sound, lucky, lies, caught, game, oddsOff, top, known }));
+        const { pnl, rep, press, buys, opener, notes, sound, lucky, lies, caught, game, oddsOff, top, known, marks } = S;
+        return JSON.parse(JSON.stringify({ pnl, rep, press, buys, opener, notes, sound, lucky, lies, caught, game, oddsOff, top, known, marks }));
     }
     function finishTears() {
         const left = cashOf(0), t = store.tears; play(left > START * CAREER.TEARS.stake ? 'kaching' : 'shut');
@@ -366,20 +401,20 @@
             <p>You sat down with ${dollars(START * CAREER.TEARS.stake)}. The most you had was ${dollars(Math.max(S.top || 0, START * CAREER.TEARS.stake))}, and the stake reached ${dollars(S.stake)} per opponent.</p>
             <p>The odds from your bill were on your side in ${S.sound} of ${S.hand} counts. ${S.lies ? `You bluffed ${S.lies} time${S.lies === 1 ? '' : 's'} and were caught ${S.caught}.` : 'You never bid a digit you had none of.'}</p>
             <p><b>Your records:</b> best walk-away ${dollars(t.best)}, longest sitting ${t.hands} hand${t.hands === 1 ? '' : 's'}.</p>
-            <div class="row actions"><button id="menuBtn">Back to the menu</button><button id="nextBtn" class="primary">Sit down again</button></div>`;
-        $('menuBtn').onclick = leave; $('nextBtn').onclick = startTears; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
+            ${shareBox(CAREER.shareTears(left, S.hand))}<div class="row actions"><button id="menuBtn">Back to the menu</button><button id="nextBtn" class="primary">Sit down again</button></div>`;
+        wireShare(); $('menuBtn').onclick = leave; $('nextBtn').onclick = startTears; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
     }
     function finish() {
         const me = S.pnl[0]; play(me > 0 ? 'kaching' : 'shut');
         const streak = store.daily.streak, dailyLine = !S.daily ? '' : S.daily.scored ? `<p><b>Daily no. ${CAREER.dayNumber(S.daily.key)} is in the book.</b> ${streak > 1 ? `That's ${days(streak)} in a row.` : 'Come back tomorrow to build a streak.'} New deals at midnight.</p>` : '<p>That was a practice replay, so your scored result stands.</p>';
         scene('3:40', `The phones light up again. Chairs swivel back to the desks and the dollars go back in their pockets.${me < 0 ? ' No tears.' : ''}`);
         const order = CAST.map((c, i) => i).sort((a, b) => S.pnl[b] - S.pnl[a]);
-        $('debrief').innerHTML = `<h2>You finish with ${pile(0)}, <span class="${tone(me)}">${me === 0 ? 'even' : (me > 0 ? 'up ' : 'down ') + '$' + Math.abs(me).toLocaleString('en-US')}</span></h2>${earned(S.closing || [])}${dailyLine}
+        $('debrief').innerHTML = `<h2>You finish with ${pile(0)}, <span class="${tone(me)}">${me === 0 ? 'even' : (me > 0 ? 'up ' : 'down ') + '$' + Math.abs(me).toLocaleString('en-US')}</span></h2>${earned(S.closing || [])}${dailyLine}${S.daily && S.daily.key in store.daily.results ? shareBox(CAREER.shareDaily(store, S.daily.key)) : ''}
             <p>The odds from your bill were on your side in ${S.sound} of ${HANDS} counts. ${S.lucky ? `You won ${S.lucky} with the odds against you.` : ''} ${S.lies ? `You bluffed ${S.lies} time${S.lies === 1 ? '' : 's'} and were caught ${S.caught}.` : 'You never bid a digit you had none of. Try a small bluff next game.'}</p>
             <table><thead><tr><th>Trader</th><th>Cash</th><th>Won or lost</th></tr></thead><tbody>${order.map(i => `<tr><td>${CAST[i].name}</td><td class="n">${pile(i)}</td><td class="n ${tone(S.pnl[i])}">${cash(S.pnl[i])}</td></tr>`).join('')}</tbody></table>
             <h3>Their habits this game</h3>${CAST.slice(1).map((c, i) => `<p>${c.name}: usually ${S.habits[i + 1][0]} with a strong bill, ${S.habits[i + 1][1]} on a bluff.</p>`).join('')}
             <div class="row actions"><button id="nextBtn" class="primary">${S.daily ? 'Back to the menu' : 'Play again'}</button></div>`;
-        $('nextBtn').onclick = S.daily ? leave : newGame; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
+        wireShare(); $('nextBtn').onclick = S.daily ? leave : newGame; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
     }
 
     /* ---------- Walkthrough ---------- */
@@ -396,7 +431,7 @@
     function lessonBack() {
         let hand = S.hand, i = S.lesson.i - 1;
         if (i < 0) { if (hand === 1) return; hand--; i = S.lesson.hands[hand - 1].beats.length - 1; }
-        clearTimeout(timer); quiet = true;
+        clearTimeout(timer); FX.clear(); quiet = true;
         try {
             setLesson(); lessonHand();
             while (S.hand < hand || S.lesson.i < i) {
@@ -416,12 +451,12 @@
     function lessonHand() {
         const x = S.lesson.hands[S.hand++];
         H = new LP.Hand(x.bills, x.opener, false);
-        S.letters = ['D', 'K', 'H', 'A', 'M']; S.said = Array(N).fill(''); S.tell = Array(N).fill(''); S.shown = []; S.open = new Set(); play('paper');
+        S.letters = ['D', 'K', 'H', 'A', 'M']; S.said = Array(N).fill(''); S.tell = Array(N).fill(''); S.shown = []; S.open = new Set(); dealt();
         S.lesson.i = -1; $('debrief').hidden = true; $('controls').hidden = false; lessonNext();
     }
     function spot(sel) { document.querySelectorAll('.spot').forEach(e => e.classList.remove('spot')); if (sel) document.querySelector(sel).classList.add('spot'); }
     function lessonNext() {
-        const L = S.lesson, x = L.hands[S.hand - 1], b = x.beats[++L.i]; let text = b.say;
+        const L = S.lesson, x = L.hands[S.hand - 1], b = x.beats[++L.i], lit = quiet || !b.ai ? [] : FX.litNow(); let text = b.say;
         if (b.quiz || b.after) { L.need = null; if (!b.after && H.phase !== 'done') renderControls(); spot(b.spot); coach(text || b.quiz, L.i + 1, x.beats.length, b); return; }
         L.need = b.you || null;
         if (b.ai) {
@@ -438,7 +473,7 @@
             countBills(() => { showdown(); coach(text, L.i + 1, x.beats.length, b); });
             return;
         }
-        render(); if (b.ai && b.ai.type === 'bid') pull();
+        render(); if (b.ai) { if (b.ai.type === 'bid') pull(b.ai.p, lit); else FX.challenge(b.ai.p); }
         spot(b.ai ? (b.ai.type === 'challenge' ? '.board' : `#seat${b.ai.p}`) : b.spot);
         coach(text, L.i + 1, x.beats.length, b);
     }
@@ -474,7 +509,7 @@
 
     /* ---------- Events ---------- */
     document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { play('key'); store[seg.dataset.opt] = +b.dataset.v; save(); renderStart(); } }));
-    $('dealBtn').onclick = newGame; $('dailyBtn').onclick = startDaily; $('tearsBtn').onclick = startTears; $('tearsCash').onclick = cashOutFromMenu; $('careerBtn').onclick = showCareer; $('learnBtn').onclick = startLesson; $('quitBtn').onclick = leave; $('helpBtn').onclick = () => $('help').showModal();
+    $('dealBtn').onclick = newGame; $('dailyBtn').onclick = startDaily; $('dailyShare').onclick = () => { const k = today(); if (k in store.daily.results) copyResult(CAREER.shareDaily(store, k), $('dailyShare')); else renderDaily(); }; $('tearsBtn').onclick = startTears; $('tearsCash').onclick = cashOutFromMenu; $('careerBtn').onclick = showCareer; $('learnBtn').onclick = startLesson; $('quitBtn').onclick = leave; $('helpBtn').onclick = () => $('help').showModal();
     $('soundBtn').onclick = () => { // turning sound back on from zero needs a level you can hear
         const on = store.sound && store.volume > 0; store.sound = on ? 0 : 1;
         if (!on && !store.volume) { store.volume = 0.5; SND.setVolume(0.5); }

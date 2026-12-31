@@ -90,14 +90,14 @@
         return award(store, [f.liar && 'liar', f.decided && 'last', f.bold && 'ten', f.unlucky && 'unlucky', game.landed >= 3 && 'face']);
     }
     // Closes a full game. `pnl` is everyone's result in dollars, you first; `day` is set only for a scored daily.
-    function addGame(store, game, pnl, stake, oddsOff, day) {
+    function addGame(store, game, pnl, stake, oddsOff, day, marks) {
         const me = pnl[0], wasDown = !!store.career.down;
         store.games++; store.bestStakes = Math.max(store.bestStakes ?? -Infinity, me / stake); // in stakes, so a bigger stake isn't a bigger score
         store.career.down = me <= -10 * stake;
         if (day) {
             const d = store.daily;
             d.streak = d.last === dayBefore(day) ? d.streak + 1 : 1; d.longest = Math.max(d.longest, d.streak);
-            d.last = day; d.played++; d.results[day] = me; d.run = null;
+            d.last = day; d.played++; d.results[day] = me; d.run = null; d.marks = { [day]: marks || '' };
             for (const old of Object.keys(d.results).sort().slice(0, -60)) delete d.results[old];
         }
         return award(store, ['bell', game.sound === HANDS && game.bidsWon > 0 && 'discipline', oddsOff && me > 0 && 'head', wasDown && 'tears',
@@ -109,5 +109,14 @@
         t.played++; t.best = Math.max(t.best ?? 0, cash); t.hands = Math.max(t.hands, hands); t.run = null;
         return award(store, [cash >= 2 * start && 'walk', hands >= 50 && 'long']);
     }
-    return { TEARS, tearsStake, endTears, HANDS, BADGES, dayKey, dayNumber, dayBefore, seed, liveStreak, prepare, newGame, readHand, addHand, addGame };
+    /* ---------- Results to paste somewhere. Squares show hands won and lost, never the bills. ---------- */
+    const LINK = 'https://raptor8600.github.io/Liars-Poker/';
+    const usd = x => '$' + Math.abs(x).toLocaleString('en-US');
+    function shareDaily(store, key) {
+        const x = store.daily.results[key], marks = (store.daily.marks || {})[key] || '', streak = liveStreak(store.daily, key);
+        const squares = marks.length === HANDS ? ' ' + [...marks].map(m => m === 'w' ? '🟩' : '🟥').join('') : '';
+        return `💵 Liar's Poker · Daily #${dayNumber(key)}\n${x > 0 ? '+' : x < 0 ? '−' : ''}${usd(x)}${squares}${streak > 1 ? ` · 🔥${streak}-day streak` : ''}\n${LINK}`;
+    }
+    const shareTears = (cash, hands) => `💵 Liar's Poker · No Tears\n${cash ? `Walked away with ${usd(cash)}` : 'Went broke'} after ${hands} hand${hands === 1 ? '' : 's'}${cash ? '' : '. No tears.'}\n${LINK}`;
+    return { shareDaily, shareTears, TEARS, tearsStake, endTears, HANDS, BADGES, dayKey, dayNumber, dayBefore, seed, liveStreak, prepare, newGame, readHand, addHand, addGame };
 });
