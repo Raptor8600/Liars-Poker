@@ -98,7 +98,8 @@
                 { ai: { p: VIC, type: 'challenge' }, say: `Vic challenges. Three lights.` },
                 { ai: { p: HAL, type: 'challenge' }, say: `Four lights. Ned has to stand behind a story you made up.` },
                 { count: true, say: `Only <b>${word(total(C, 1))} 1s</b>, and Ned needed five. <b>Your lie set the trap, and he's the one who pays.</b>` },
-                { after: true, spot: '#pay', say: `Ned pays everyone $10, so you're at <b>$560</b>. Notice you never had to win your own bid. <b>A bluff doesn't have to be true. It has to get somebody else to bid.</b>` }
+                { after: true, spot: '#pay', say: `Ned pays everyone $10, so you're at <b>$560</b>. Notice you never had to win your own bid. <b>A bluff doesn't have to be true. It has to get somebody else to bid.</b>` },
+                { after: true, spot: '#pay', say: `<b>So how does a bluff make money?</b> Not by itself. If someone raises over your lie, you're off the hook, but you're paid nothing. A bluff pays in three ways. Someone builds on it and gets caught, like Ned just did: <b>+$10</b>. It turns out to be true anyway: <b>+$40</b>. Or people stop believing you, and all challenge you when you're strong: <b>+$40</b>. <b>Raising never makes the stakes bigger.</b> It only makes you the one with $40 on the line.` }
             ]
         },
         {
