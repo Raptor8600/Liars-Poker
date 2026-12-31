@@ -15,7 +15,7 @@
     const pct = p => p > 0.995 && p < 1 ? '>99%' : p < 0.005 && p > 0 ? '<1%' : Math.round(p * 100) + '%';
     const cash = x => (x < 0 ? '−$' : x > 0 ? '+$' : '$') + Math.abs(x).toLocaleString('en-US');
     const START = 50, dollars = x => '$' + x.toLocaleString('en-US'); // everyone sits down with 50 stakes, more than ten lost bids can cost
-    const pile = i => dollars(START * S.stake + S.pnl[i]);
+    const cashOf = i => START * (S.tears ? CAREER.TEARS.stake : S.stake) + S.pnl[i] + (S.buys ? S.buys[i] : 0), pile = i => dollars(cashOf(i));
     const diff = x => x ? `<small class="${tone(x)}">${cash(x)}</small>` : '';
     const tone = x => x > 0 ? 'good' : x < 0 ? 'bad' : '';
 
@@ -40,6 +40,23 @@
         ['3:24', 'The chairman has moved on. The dollar bills come back out.'],
         ['3:33', 'Last hand. Hal reminds you of the code: you never turn down a challenge.']
     ];
+    // No Tears starts when the market closes. The stake lines come up on their own, every ten hands.
+    const LATE = [
+        'The screens go dark one by one. Nobody at this desk is leaving.',
+        'A cleaner empties the bins around Vic\'s feet.',
+        'Ned calls home to say he\'ll be late.',
+        'Somebody orders pizza. Vic orders his own.',
+        'Hal lights another cigar and says he has all night.',
+        'Anita has run out of trade tickets and is writing on a napkin.',
+        'A phone rings on the far side of the floor. Nobody gets up.',
+        'Two salesmen are betting on who goes broke first.',
+        'Ned loosens his tie. Then he takes it off.',
+        'It\'s quiet enough to hear the dollar bills.'
+    ];
+    function lateScene(hand) {
+        const m = 240 + hand * 4, up = hand > 1 && (hand - 1) % CAREER.TEARS.every === 0;
+        $('scene').innerHTML = `<b>${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}</b> ${up ? `The stake doubles to ${dollars(S.stake)} per opponent. No tears.` : LATE[(hand - 1) % LATE.length]}`;
+    }
     const scene = (time, text) => { $('scene').innerHTML = `<b>${time} p.m.</b> ${text}`; };
 
     let S = null, H = null, timer = null, pick = { q: 1, d: 0 };
@@ -52,10 +69,10 @@
         document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => {
             const on = +b.dataset.v === store[seg.dataset.opt]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
         }));
-        $('rebidNote').textContent = store.rebid ? 'A common rule for the game, not described in the book.' : 'As the book describes it.';
+        $('rebidNote').textContent = store.rebid ? 'If everyone challenges your bid, you get a choice: have the bills counted, or raise your own bid once. A raise wipes the challenges and everyone decides again. If they all challenge the new bid too, the bills are counted. The traders can do it as well, so a bid you thought was finished can grow. A common rule, not from the book.' : 'Once all four others challenge a bid, the bills are turned over and counted straight away. This is how the book describes it.';
         $('stakeNote').textContent = `Everyone sits down with ${dollars(START * store.stake)}. A bidder wins or loses ${dollars(4 * store.stake)} when the bills are counted.`;
-        $('record').textContent = store.games ? `${store.games} game${store.games === 1 ? '' : 's'} finished. Best result: ${cash(store.best)}.` : '';
-        renderDaily(); renderSound();
+        $('record').textContent = store.games ? `${store.games} game${store.games === 1 ? '' : 's'} finished. Best result: ${bestGame()}.` : '';
+        renderDaily(); renderTears(); renderSound();
     }
     /* ---------- Daily game and career record ---------- */
     const today = () => CAREER.dayKey(new Date()), days = n => `${n} day${n === 1 ? '' : 's'}`;
@@ -65,9 +82,19 @@
         $('dailyBtn').textContent = done !== undefined ? `Replay daily no. ${no} for practice` : run ? `Continue daily no. ${no}, hand ${run.hand + 1}` : `Play daily no. ${no}`;
         $('dailyNote').textContent = (done !== undefined ? `Today's result: ${done ? cash(done) : 'even'}. New deals at midnight.` : 'The same ten deals for everyone today, at $10. One scored try.') + (streak ? ` Streak: ${days(streak)}.` : '');
     }
+    // Best results are kept in stakes. Saves from before that only have dollars, with no record of the stake.
+    const bestGame = () => { const b = store.bestStakes; return typeof b === 'number' ? b ? `${b > 0 ? '+' : '−'}${Math.abs(b)} stake${Math.abs(b) === 1 ? '' : 's'}` : 'Even' : store.best === null ? 'None yet' : `${cash(store.best)}, stake unknown`; };
+    const tearsRun = () => { const r = store.tears.run; return r && r.id && r.hand > 0 && r.state ? r : null; };
+    const runCash = r => START * CAREER.TEARS.stake + r.state.pnl[0];
+    function renderTears() {
+        const r = tearsRun(), t = store.tears;
+        $('tearsBtn').textContent = r ? `Continue No Tears, hand ${r.hand + 1}` : 'Play No Tears';
+        $('tearsCash').hidden = !r; delete $('tearsCash').dataset.sure; if (r) $('tearsCash').textContent = `Cash out ${dollars(runCash(r))}`;
+        $('tearsNote').textContent = (r ? `You have ${dollars(runCash(r))} on the table.` : `No last hand. Sit down with ${dollars(START * CAREER.TEARS.stake)}, and the stake doubles every ${CAREER.TEARS.every} hands. Play until you cash out or go broke.`) + (t.best !== null ? ` Best: walked away with ${dollars(t.best)}. Longest: ${t.hands} hand${t.hands === 1 ? '' : 's'}.` : '');
+    }
     function showCareer() {
-        const c = store.career, d = store.daily, rate = (a, b) => b ? `${Math.round(100 * a / b)}%` : 'None yet', got = CAREER.BADGES.filter(b => store.badges[b.id]).length;
-        const facts = [['Games finished', store.games], ['Best game', store.best === null ? 'None yet' : cash(store.best)], ['Won or lost in all', cash(c.net)], ['Hands won', rate(c.handsWon, c.hands)],
+        const c = store.career, d = store.daily, t = store.tears, rate = (a, b) => b ? `${Math.round(100 * a / b)}%` : 'None yet', got = CAREER.BADGES.filter(b => store.badges[b.id]).length;
+        const facts = [['Games finished', store.games], ['Best game', bestGame()], ['No Tears, best cash-out', t.best === null ? 'None yet' : dollars(t.best)], ['No Tears, most hands', t.hands || 'None yet'], ['Won or lost in all', cash(c.net)], ['Hands won', rate(c.handsWon, c.hands)],
             ['Odds on your side', rate(c.sound, c.hands)], ['Bluffs you got away with', c.lies ? `${c.lies - c.caught} of ${c.lies}` : 'None yet'], ['Liars caught', c.liars], ['Daily streak', `${CAREER.liveStreak(d, today())} (longest ${d.longest})`]];
         $('careerBody').innerHTML = `<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><h3>Achievements: ${got} of ${CAREER.BADGES.length}</h3>
             <ul class="tags">${CAREER.BADGES.map(b => `<li class="${store.badges[b.id] ? 'got' : ''}"><b>${b.name}</b><span>${b.how}</span>${store.badges[b.id] ? '<em>Earned</em>' : ''}</li>`).join('')}</ul>`;
@@ -86,15 +113,27 @@
     }
     function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
+    // One open No Tears sitting at a time, saved after every hand. Each hand's deal is fixed, so reloading can't change it.
+    function startTears() {
+        const run = tearsRun();
+        newGame({ tears: true, id: run ? run.id : Math.floor(Math.random() * 2 ** 32) + 1, run });
+    }
+    function cashOutFromMenu() {
+        const r = tearsRun(), b = $('tearsCash'); if (!r) return;
+        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Sure? Leave with ${dollars(runCash(r))}`; play('key'); return; } // it ends the sitting, so ask once
+        CAREER.endTears(store, runCash(r), r.hand, START * CAREER.TEARS.stake); save(); play('kaching'); renderStart();
+    }
     function newGame(daily) {
+        const late = daily && daily.tears ? daily : null;
         if (!daily || !daily.key) daily = null; // buttons pass their click event
-        const seed = daily ? CAREER.seed(daily.key, 0) : params.has('seed') ? +params.get('seed') : Math.floor(Math.random() * 2 ** 32), rng = LP.mulberry32(seed);
+        const seed = daily ? CAREER.seed(daily.key, 0) : late ? CAREER.seed(`tears ${late.id}`, 0) : params.has('seed') ? +params.get('seed') : Math.floor(Math.random() * 2 ** 32), rng = LP.mulberry32(seed);
         S = {
-            rng, daily, game: CAREER.newGame(), counts: !daily || daily.scored, oddsOff: !store.odds, hand: 0, stake: daily ? 10 : store.stake, rebid: daily ? 0 : store.rebid, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: Math.floor(rng() * N),
+            rng, daily, tears: late && { id: late.id }, press: Array(N).fill(0), buys: Array(N).fill(0), game: CAREER.newGame(), counts: !daily || daily.scored, oddsOff: !store.odds, hand: 0, stake: daily || late ? 10 : store.stake, rebid: daily || late ? 0 : store.rebid, pnl: Array(N).fill(0), rep: Array(N).fill(1), opener: Math.floor(rng() * N),
             // habits[p] = [strong-bill habit, weak-bill habit, neutral habit]
             habits: CAST.map(c => c.tells ? shuffle(c.tells.slice(), rng) : null), notes: {}, sound: 0, lucky: 0, lies: 0, caught: 0
         };
-        if (daily && daily.run) Object.assign(S, JSON.parse(JSON.stringify(daily.run.state)), { hand: daily.run.hand });
+        const saved = (daily || late || {}).run;
+        if (saved) Object.assign(S, JSON.parse(JSON.stringify(saved.state)), { hand: saved.hand });
         document.body.classList.remove('lesson'); $('start').hidden = true; $('game').hidden = false; nextHand();
     }
     function leave() { clearTimeout(timer); S = H = null; $('coach').hidden = true; document.body.classList.remove('lesson'); spot(); $('game').hidden = true; $('start').hidden = false; renderStart(); }
@@ -102,12 +141,17 @@
     function nextHand() {
         S.hand++;
         if (S.daily) S.rng = LP.mulberry32(CAREER.seed(S.daily.key, S.hand)); // your play can't change what's dealt later
+        if (S.tears) {
+            S.rng = LP.mulberry32(CAREER.seed(`tears ${S.tears.id}`, S.hand)); S.stake = CAREER.tearsStake(S.hand);
+            if ((S.hand - 1) % CAREER.TEARS.every === 0) S.game = CAREER.newGame(); // achievements still look at ten hands at a time
+            for (let i = 1; i < N; i++) if (cashOf(i) < (N - 1) * S.stake) S.buys[i] += START * S.stake - cashOf(i); // the firm backs the traders
+        }
         H = new LP.Hand(CAST.map(() => LP.dealBill(S.rng)), S.opener, S.rebid);
         S.letters = CAST.map(() => 'ABCDEFGHIJKLMNPQRSTUVWXY'[Math.floor(S.rng() * 24)]);
         S.said = Array(N).fill(''); S.tell = Array(N).fill(''); S.shown = [];
         S.open = new Set();
         $('debrief').hidden = true; $('controls').hidden = false;
-        scene(...SCENES[(S.hand - 1) % SCENES.length]); play('paper'); step();
+        if (S.tears) lateScene(S.hand); else scene(...SCENES[(S.hand - 1) % SCENES.length]); play('paper'); step();
     }
 
     /* ---------- Turn loop ---------- */
@@ -122,7 +166,7 @@
     function aiMove() {
         const p = H.turn, c = CAST[p];
         // The AI gets its own bill and the public log only.
-        const a = LP.decide({ hand: H.bills[p], n: N, me: p, bid: H.bid, phase: H.phase, challenges: H.challenges, log: H.log, rep: S.rep, style: LP.STYLES[c.style] }, S.rng);
+        const a = LP.decide({ hand: H.bills[p], n: N, me: p, bid: H.bid, phase: H.phase, challenges: H.challenges, log: H.log, rep: S.rep, press: S.press, style: LP.STYLES[c.style] }, S.rng);
         if (a.type === 'bid') {
             const held = LP.countOf(H.bills[p], a.d), truth = held >= 2 ? 0 : held === 0 ? 1 : 2;
             const k = S.rng() < 0.65 ? truth : Math.floor(S.rng() * 3), habit = S.habits[p][k];
@@ -183,7 +227,7 @@
     }
     function render(open) {
         const b = H.bid, hit = open || S.open.size ? b.d : -1;
-        $('hudHand').textContent = S.lesson ? S.lesson.hands[S.hand - 1].title : S.daily ? `Daily no. ${CAREER.dayNumber(S.daily.key)}${S.daily.scored ? '' : ' (practice)'} · Hand ${S.hand} of ${HANDS}` : `Hand ${S.hand} of ${HANDS} · $${S.stake} per opponent`;
+        $('hudHand').textContent = S.lesson ? S.lesson.hands[S.hand - 1].title : S.daily ? `Daily no. ${CAREER.dayNumber(S.daily.key)}${S.daily.scored ? '' : ' (practice)'} · Hand ${S.hand} of ${HANDS}` : S.tears ? `No Tears · Hand ${S.hand} · ${dollars(S.stake)} per opponent` : `Hand ${S.hand} of ${HANDS} · $${S.stake} per opponent`;
         $('hudPnl').innerHTML = `Your cash: <b>${pile(0)}</b> ${diff(S.pnl[0])}`;
         $('seats').innerHTML = CAST.map((c, i) => i ? `<div id="seat${i}" class="seat ${H.phase !== 'done' && H.turn === i ? 'turn' : ''}"><div class="name"><span>${c.name}</span>${bulb(i)}</div><div class="job">${c.job}</div><div class="pl"><span>Cash</span> <b>${pile(i)}</b> ${diff(S.pnl[i])}</div>
             <div class="said">${S.said[i] ? `<span class="${S.said[i] === 'Challenge' ? 'ch' : ''}">${S.said[i]}</span>` : ''}</div><div class="tell">${S.tell[i]}</div>${billHTML(i, open || S.open.has(i), hit)}</div>` : '').join('');
@@ -198,6 +242,7 @@
         $('log').scrollTop = 1e6;
         renderNotes(); renderControls();
     }
+    const atRisk = x => S.tears ? Math.min(x, cashOf(0)) : x;
     function renderControls() {
         const on = myTurn(), b = H.bid, me = H.bills[0];
         $('controls').classList.toggle('wait', !on);
@@ -211,7 +256,7 @@
         const line = (q, d) => { const held = LP.countOf(me, d), need = Math.max(0, q - held); return `<b>${pct(LP.handOdds(me, N, q, d))}</b> (you hold ${held}, ${need ? `need ${need} more from ${(N - 1) * LP.DIGITS} hidden digits` : 'already covered'})`; };
         $('odds').innerHTML = !on ? (H.phase === 'done' ? 'Everyone has challenged. Counting the bills.' : S.lesson ? 'Read the note, then continue' : `Waiting for ${CAST[H.turn].name}`) : !store.odds && !S.lesson ? 'Your move' :
             `${b ? `${cap(say(b.q, b.d))} is good: ${line(b.q, b.d)}<br>` : ''}${cap(say(pick.q, pick.d))} is good: ${line(pick.q, pick.d)}`;
-        if (on) $('odds').innerHTML += `<div class="risk">${LP.countOf(me, pick.d) ? '' : `<b>Bluff:</b> you hold no ${pick.d}s. `}If it's counted: your bid wins or loses ${dollars((N - 1) * S.stake)}${b && !rebid ? `, a challenge ${dollars(S.stake)}` : ''}.</div>${store.odds && !S.lesson && b && !rebid ? advice() : ''}`;
+        if (on) $('odds').innerHTML += `<div class="risk">${LP.countOf(me, pick.d) ? '' : `<b>Bluff:</b> you hold no ${pick.d}s. `}If it's counted: your bid wins or loses ${dollars(atRisk((N - 1) * S.stake))}${b && !rebid ? `, a challenge ${dollars(atRisk(S.stake))}` : ''}.${S.tears && cashOf(0) < (N - 1) * S.stake ? ' You can\'t lose more than you have.' : ''}</div>${store.odds && !S.lesson && b && !rebid ? advice() : ''}`;
     }
     // Plain advice for real games. The 50% cutoff is the one that won money in tests/advice.js.
     function advice() {
@@ -255,9 +300,13 @@
     const pull = () => { if (quiet) return; restart($('lever'), 'pull'); flip(); };
     function showdown() {
         const r = H.settle(S.stake), b = H.bid, me = H.bills[0], mine = b.by === 0;
+        const full = Math.abs(r.pay[0]);
+        if (S.tears) r.pay = LP.cover(r.pay, b.by, cashOf(0));
+        const allIn = Math.abs(r.pay[0]) < full;
         r.pay.forEach((x, i) => { S.pnl[i] += x; });
         S.shown.forEach(s => { const n = S.notes[s.p + s.habit] ??= { n: 0, held: 0 }; n.n++; n.held += s.held; });
-        LP.updateRep(S.rep, H); S.opener = b.by;
+        LP.updateRep(S.rep, H); if (S.press) LP.updatePress(S.press, H);
+        const knew = S.known; S.known = !!S.press && S.press[0] > LP.PRESS.from; S.opener = b.by;
         const p = LP.handOdds(me, N, b.q, b.d), won = r.pay[0] > 0, sound = mine ? p >= 0.5 : p < 0.5;
         S.sound += sound; if (won && !sound) S.lucky++;
         play(won ? 'kaching' : 'shut'); render(true);
@@ -277,28 +326,48 @@
         // Who pays whom: the bidder settles with each opponent separately
         const others = `${mine ? 'each opponent' : 'each of you'}`, who = mine ? 'You' : CAST[b.by].name;
         const flow = r.good ? `The bid was good, so each challenger pays ${mine ? 'you' : who} $${S.stake}.` : `The bid fell short, so ${mine ? 'you pay' : `${who} pays`} ${others} $${S.stake}.`;
+        const short = allIn ? ` You couldn't cover the full stake, so you played for the ${dollars(Math.abs(r.pay[0]))} you had.` : '';
         const pay = CAST.map((c, i) => `<tr><td>${c.name}${i === b.by ? ' (bidder)' : ''}</td><td class="n ${tone(r.pay[i])}">${cash(r.pay[i])}</td><td class="n">${pile(i)}</td></tr>`).join('');
-        const last = S.hand >= HANDS && !S.lesson;
+        const broke = !!S.tears && cashOf(0) <= 0, last = S.tears ? broke : S.hand >= HANDS && !S.lesson;
+        const spotted = !S.known ? '' : knew ? '<p class="spotted">The table still expects you to challenge everything.</p>' : '<p class="spotted"><b>The table has noticed.</b> You keep challenging when you had a comfortable raise. The traders now bluff less and count on you to challenge true bids. Raise a few good ones and they\'ll forget.</p>';
+        const next = S.tears && !broke ? CAREER.tearsStake(S.hand + 1) : S.stake, steps = next > S.stake ? `<p class="spotted"><b>The stake doubles next hand,</b> to ${dollars(next)} per opponent. ${cashOf(0) > (N - 1) * next ? `A lost bid will cost ${dollars((N - 1) * next)}` : 'One lost bid can take everything you have'}. You have ${pile(0)}.</p>` : '';
         const fresh = S.lesson || !S.counts ? [] : keepScore(r, p, last);
         $('controls').hidden = true; $('debrief').hidden = false;
-        $('debrief').innerHTML = `<h2>${won ? 'You collect' : 'You pay'} <span class="${tone(r.pay[0])}">$${Math.abs(r.pay[0]).toLocaleString('en-US')}</span>. You now have ${pile(0)}</h2>${earned(fresh)}<p>${what} ${verdict}${bluffed}</p>
-            <div id="pay"><p><b>Who pays:</b> ${flow}</p><table><thead><tr><th>Trader</th><th>This hand</th><th>Cash now</th></tr></thead><tbody>${pay}</tbody></table></div>
+        $('debrief').innerHTML = `<h2>${won ? 'You collect' : 'You pay'} <span class="${tone(r.pay[0])}">$${Math.abs(r.pay[0]).toLocaleString('en-US')}</span>. You now have ${pile(0)}</h2>${earned(fresh)}<p>${what} ${verdict}${bluffed}</p>${steps}${spotted}
+            <div id="pay"><p><b>Who pays:</b> ${flow}${short}</p><table><thead><tr><th>Trader</th><th>This hand</th><th>Cash now</th></tr></thead><tbody>${pay}</tbody></table></div>
             <div class="scroll"><table><thead><tr><th>Bidder</th><th>Bid</th><th>They held</th><th>Odds from their bill</th><th>On the table</th></tr></thead><tbody>${rows}</tbody></table></div>
-            <p class="note">Odds count one bill only. They ignore anything learned from other bids.${last || S.lesson ? '' : ` ${cap(first(b.by))} made the last bid, so ${first(b.by)} open${b.by ? 's' : ''} the next hand.`}</p><div class="row actions"><button id="nextBtn" class="primary">${last ? 'See the final tally' : 'Next hand'}</button></div>`;
+            <p class="note">Odds count one bill only. They ignore anything learned from other bids.${last || S.lesson ? '' : ` ${cap(first(b.by))} made the last bid, so ${first(b.by)} open${b.by ? 's' : ''} the next hand.`}</p><div class="row actions">${S.tears && !broke ? `<button id="cashBtn">Cash out ${pile(0)}</button>` : ''}<button id="nextBtn" class="primary">${last ? 'See the final tally' : 'Next hand'}</button></div>`;
         if (S.lesson) { $('nextBtn').parentElement.remove(); return; }
-        $('nextBtn').onclick = last ? finish : nextHand; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
+        if ($('cashBtn')) $('cashBtn').onclick = () => { S.closing = CAREER.endTears(store, cashOf(0), S.hand, START * CAREER.TEARS.stake); save(); finishTears(); };
+        $('nextBtn').onclick = broke ? finishTears : last ? finish : nextHand; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
     }
     // Records a counted hand as soon as it's settled, and the whole game with the last one
     function keepScore(r, p, last) {
         const f = CAREER.readHand(H.log, H.bid, r.good, p, (i, d) => LP.countOf(H.bills[i], d));
         if (store.odds) S.oddsOff = false;
         const fresh = CAREER.addHand(store, S.game, f, r.pay[0]);
-        if (last) S.closing = CAREER.addGame(store, S.game, S.pnl, S.stake, S.oddsOff, S.daily && S.daily.key);
-        else if (S.daily) {
-            const { pnl, rep, opener, notes, sound, lucky, lies, caught, game, oddsOff } = S;
-            store.daily.run = { key: S.daily.key, hand: S.hand, state: JSON.parse(JSON.stringify({ pnl, rep, opener, notes, sound, lucky, lies, caught, game, oddsOff })) };
-        }
+        if (S.tears) {
+            S.top = Math.max(S.top || 0, cashOf(0));
+            if (last) S.closing = CAREER.endTears(store, 0, S.hand, START * CAREER.TEARS.stake); // broke counts at once, so closing the page can't undo it
+            else store.tears.run = { id: S.tears.id, hand: S.hand, state: snapshot() };
+        } else if (last) S.closing = CAREER.addGame(store, S.game, S.pnl, S.stake, S.oddsOff, S.daily && S.daily.key);
+        else if (S.daily) store.daily.run = { key: S.daily.key, hand: S.hand, state: snapshot() };
         save(); return fresh;
+    }
+    // What a sitting needs to carry on later. Habits come back from the seed.
+    function snapshot() {
+        const { pnl, rep, press, buys, opener, notes, sound, lucky, lies, caught, game, oddsOff, top, known } = S;
+        return JSON.parse(JSON.stringify({ pnl, rep, press, buys, opener, notes, sound, lucky, lies, caught, game, oddsOff, top, known }));
+    }
+    function finishTears() {
+        const left = cashOf(0), t = store.tears; play(left > START * CAREER.TEARS.stake ? 'kaching' : 'shut');
+        $('scene').innerHTML = left ? '<b>Time to go.</b> You fold the dollar bill into your wallet and get your coat. Vic says you\'re leaving too early.' : '<b>No tears.</b> You turn out your pockets, shake hands around the desk and walk to the elevator. Nobody whines. That\'s the rule.';
+        $('debrief').innerHTML = `<h2>${left ? `You walk away with <span class="${tone(left - START * CAREER.TEARS.stake)}">${pile(0)}</span>` : '<span class="bad">You\'re broke</span>'} after ${S.hand} hand${S.hand === 1 ? '' : 's'}</h2>${earned(S.closing || [])}
+            <p>You sat down with ${dollars(START * CAREER.TEARS.stake)}. The most you had was ${dollars(Math.max(S.top || 0, START * CAREER.TEARS.stake))}, and the stake reached ${dollars(S.stake)} per opponent.</p>
+            <p>The odds from your bill were on your side in ${S.sound} of ${S.hand} counts. ${S.lies ? `You bluffed ${S.lies} time${S.lies === 1 ? '' : 's'} and were caught ${S.caught}.` : 'You never bid a digit you had none of.'}</p>
+            <p><b>Your records:</b> best walk-away ${dollars(t.best)}, longest sitting ${t.hands} hand${t.hands === 1 ? '' : 's'}.</p>
+            <div class="row actions"><button id="menuBtn">Back to the menu</button><button id="nextBtn" class="primary">Sit down again</button></div>`;
+        $('menuBtn').onclick = leave; $('nextBtn').onclick = startTears; $('nextBtn').focus({ preventScroll: true }); $('debrief').scrollIntoView({ block: 'nearest' });
     }
     function finish() {
         const me = S.pnl[0]; play(me > 0 ? 'kaching' : 'shut');
@@ -405,7 +474,7 @@
 
     /* ---------- Events ---------- */
     document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { play('key'); store[seg.dataset.opt] = +b.dataset.v; save(); renderStart(); } }));
-    $('dealBtn').onclick = newGame; $('dailyBtn').onclick = startDaily; $('careerBtn').onclick = showCareer; $('learnBtn').onclick = startLesson; $('quitBtn').onclick = leave; $('helpBtn').onclick = () => $('help').showModal();
+    $('dealBtn').onclick = newGame; $('dailyBtn').onclick = startDaily; $('tearsBtn').onclick = startTears; $('tearsCash').onclick = cashOutFromMenu; $('careerBtn').onclick = showCareer; $('learnBtn').onclick = startLesson; $('quitBtn').onclick = leave; $('helpBtn').onclick = () => $('help').showModal();
     $('soundBtn').onclick = () => { // turning sound back on from zero needs a level you can hear
         const on = store.sound && store.volume > 0; store.sound = on ? 0 : 1;
         if (!on && !store.volume) { store.volume = 0.5; SND.setVolume(0.5); }

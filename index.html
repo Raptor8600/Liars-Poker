@@ -22,7 +22,7 @@
 <link rel="icon" href="favicon.png" sizes="48x48" type="image/png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=1.8">
+<link rel="stylesheet" href="style.css?v=1.9">
 </head>
 <body>
 <div class="ticker" aria-hidden="true"><div id="tape"></div></div>
@@ -52,6 +52,7 @@
   <div class="setup">
     <div class="learn"><button id="learnBtn">New here? Learn by playing</button><p class="note">Four set hands with every move explained, including when to bluff. No bond or poker knowledge needed.</p></div>
     <div class="learn"><button id="dailyBtn"></button><p class="note" id="dailyNote"></p></div>
+    <div class="learn"><div class="pair"><button id="tearsBtn"></button><button id="tearsCash" hidden></button></div><p class="note" id="tearsNote"></p></div>
     <fieldset><legend>Stake, per opponent</legend><div class="seg" data-opt="stake">
       <button data-v="1">$1</button><button data-v="10">$10</button><button data-v="100">$100</button></div>
       <p class="note" id="stakeNote"></p></fieldset>
@@ -109,6 +110,12 @@
   <p>Seats never move, and play always goes you, Anita, Vic, Hal, Ned. What changes is who starts. The first opener is drawn at random. After that, whoever made the last bid opens the next hand, so your place in line keeps changing.</p>
   <p>A raise can be any higher bid, not just the next one up. Over four 7s you could say four 8s, five 2s or even seven 3s. Each trader looks at their own bill and the bids so far, then picks. A leap usually means they hold more of that digit, but some traders leap with nothing.</p>
   <p>Your place never changes the odds of what's on the bills. It changes what you've heard before you speak. In our tests the effect was small: careful players did a little better going last, and players who bid and bluff a lot did better going first.</p>
+  <h3>No Tears</h3>
+  <p>A game with no last hand. You sit down with $500 at $10 per opponent, and the stake doubles every ten hands: $20, $40, $80 and so on. After any hand you can cash out, and that's your score. Go broke and your score is $0. If you can't cover a full stake, you play for what you have left, win or lose. The traders are backed by the firm, so they buy back in when they run out.</p>
+  <h3>The traders remember</h3>
+  <p>Challenge everything and the table notices. If you keep challenging when you had a comfortable raise, the traders stop bluffing and let you pay for bids that are true. Mix in some raises and they forget.</p>
+  <h3>Bidder may raise once</h3>
+  <p>An optional rule you can switch on before a game. Normally, when everyone challenges a bid, the bills are counted. With this on, the bidder first gets a choice: count now, or raise their own bid one time. A raise wipes the challenges and everyone decides again. If they all challenge the new bid too, the bills are counted.</p>
   <h3>Bluffing</h3>
   <p>You may bid any digit, whether you hold it or not. With 5 6 5 7 7 5 2 1 you could open with three 1s: it hides your 5s, and someone may believe you and bid 1s too high. A bluff only costs you if everyone challenges it, so small, early bluffs are the safest. Once a hand is counted everyone sees every bill, and the traders trust proven bluffers less.</p>
   <h3>From the book, and not</h3>
@@ -125,10 +132,10 @@
   <p class="note">Saved in this browser only. The walkthrough and daily replays don't count.</p>
   <form method="dialog"><button class="primary">Close</button></form>
 </dialog>
-<script src="engine.js?v=1.8"></script>
-<script src="lesson.js?v=1.8"></script>
-<script src="sound.js?v=1.8"></script>
-<script src="career.js?v=1.8"></script>
-<script src="game.js?v=1.8"></script>
+<script src="engine.js?v=1.9"></script>
+<script src="lesson.js?v=1.9"></script>
+<script src="sound.js?v=1.9"></script>
+<script src="career.js?v=1.9"></script>
+<script src="game.js?v=1.9"></script>
 </body>
 </html>

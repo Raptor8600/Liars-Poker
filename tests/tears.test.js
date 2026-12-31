@@ -1,0 +1,38 @@
+// No Tears: stakes, going all in, records, and traders who notice. Run: node tests/tears.test.js
+const assert = require('assert'), C = require('../career.js'), LP = require('../engine.js');
+assert.deepStrictEqual([1, 10, 11, 20, 21, 51].map(C.tearsStake), [10, 10, 20, 20, 40, 320]);
+console.log('ok  the stake doubles every ten hands');
+
+const rng = LP.mulberry32(9);
+for (let i = 0; i < 20000; i++) {
+    const by = Math.floor(rng() * 5), good = rng() < 0.5 ? 1 : -1, stake = 10 * 2 ** Math.floor(rng() * 7), cash = 1 + Math.floor(rng() * 900);
+    const pay = Array.from({ length: 5 }, (_, j) => (j === by ? 4 : -1) * good * stake), out = LP.cover(pay, by, cash);
+    assert.strictEqual(out.reduce((a, b) => a + b), 0); assert(cash + out[0] >= 0);
+    assert.strictEqual(Math.abs(out[0]), Math.min(cash, Math.abs(pay[0]))); assert.strictEqual(Math.sign(out[0]), Math.sign(pay[0]));
+    out.forEach((x, j) => { assert(Number.isInteger(x)); assert(Math.abs(x) <= Math.abs(pay[j])); });
+}
+assert.deepStrictEqual(LP.cover([-40, 10, 10, 10, 10], 0, 30), [-30, 8, 8, 7, 7]);
+assert.deepStrictEqual(LP.cover([20, -80, 20, 20, 20], 1, 5), [5, -65, 20, 20, 20]);
+console.log('ok  you can never lose or win more than you have, and every dollar is accounted for');
+
+let s = C.prepare({ games: 0, best: null });
+const ids = l => l.map(b => b.id);
+assert.deepStrictEqual(ids(C.endTears(s, 1000, 22, 500)), ['walk']);
+s.tears.run = { id: 1 };
+assert.deepStrictEqual(ids(C.endTears(s, 0, 50, 500)), ['long']);
+assert.deepStrictEqual(s.tears, { best: 1000, hands: 50, played: 2, run: null });
+s = C.prepare({ games: 3, best: 800 });
+C.addGame(s, C.newGame(), [80, 0, 0, 0, -80], 10, false, null);
+C.addGame(s, C.newGame(), [100, 0, 0, 0, -100], 100, false, null);
+assert.strictEqual(s.bestStakes, 8); assert.strictEqual(s.best, 800);
+console.log('ok  records: best cash, longest sitting, and best game in stakes');
+
+// You hold three 7s, so three 7s is an easy raise over three 3s
+const bills = ['77724091', '33380516', '18062945', '66951820', '88164207'].map(b => [...b].map(Number)), press = Array(5).fill(0);
+const passUp = () => { const x = new LP.Hand(bills, 1, false); x.makeBid(1, 3, 3); [2, 3, 4, 0].forEach(p => x.challenge(p)); return x; };
+const takeIt = () => { const x = new LP.Hand(bills, 1, false); x.makeBid(1, 3, 3); [2, 3, 4].forEach(p => x.challenge(p)); x.makeBid(0, 3, 7); [1, 2, 3, 4].forEach(p => x.challenge(p)); return x; };
+for (let i = 0; i < 10; i++) LP.updatePress(press, passUp());
+assert(press[0] > LP.PRESS.from, press[0]);
+for (let i = 0; i < 6; i++) LP.updatePress(press, takeIt());
+assert(press[0] < LP.PRESS.from, press[0]);
+console.log('ok  traders notice constant challenging, and forget once you raise');

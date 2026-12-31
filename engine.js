@@ -66,6 +66,16 @@
         }
     }
 
+    // All in: nobody can win or lose more than you have in front of you. The other side of the bet shrinks to match.
+    function cover(pay, by, cash) {
+        const out = pay.slice(), sign = Math.sign(pay[0]), n = pay.length;
+        if (Math.abs(pay[0]) <= cash) return out;
+        out[0] = sign * cash;
+        if (by) out[by] -= out[0] - pay[0];
+        else for (let i = 1; i < n; i++) out[i] = -sign * (Math.floor(cash / (n - 1)) + (i <= cash % (n - 1) ? 1 : 0));
+        return out;
+    }
+
     /* ---------- Odds ---------- */
     function addDist(dist, n, p) { // add n digits, each matching with chance p
         for (let i = 0; i < n; i++) {
@@ -90,6 +100,8 @@
        An AI sees its own bill plus the public log, never another bill.
        A bid on a digit tilts its estimate of how many of that digit the bidder holds. */
     const TUNE = { first: 0.7, again: 0.05, jump: 0.05, doubt: -0.2, cap: 1.5, callA: 0.6, callB: 5 };
+
+    const PRESS = { from: 0.55, full: 0.85, easy: 0.62, learn: 0.12, sure: 0.5, calm: 1, solid: 2, trap: 1 }; // tuned with tests/habit.js
 
     function readTilts(log, me, n, rep) {
         const t = Array.from({ length: n }, () => new Array(10).fill(0));
@@ -129,10 +141,12 @@
     function decide(ctx, rng) {
         const { hand, n, bid, phase, challenges, style } = ctx;
         const good = believer(ctx), opts = [], SAFE = 0.1; // small edge for staying off the hook
+        // Once somebody is known to challenge everything, a bid is likelier to be counted: bluff less, and bid what's there.
+        const known = ctx.press ? Math.max(...ctx.press.map((x, i) => i === ctx.me ? 0 : x)) : 0, heat = Math.max(0, Math.min(1, (known - PRESS.from) / (PRESS.full - PRESS.from))), sure = 1 - PRESS.sure * heat;
         const add = (q, d) => {
-            const p = good(q, d), c = calledChance(n, q), held = countOf(hand, d);
+            const p = good(q, d), c = Math.pow(calledChance(n, q), sure), held = countOf(hand, d);
             let ev = c * (n - 1) * (2 * p - 1) * style.fear + (1 - c) * SAFE;
-            ev += held * style.honest + (held === 0 ? style.bluff : 0);
+            ev += held * style.honest + (held === 0 ? style.bluff * (1 - heat * PRESS.calm) : 0) + heat * PRESS.solid * (p - 0.5);
             opts.push({ type: 'bid', q, d, p, ev });
         };
         if (!bid) {
@@ -148,7 +162,7 @@
             else {
                 const left = n - 2 - challenges; // players who could still raise after me
                 const end = left <= 0 ? 1 : Math.pow(calledChance(n, bid.q), left / (n - 1));
-                opts.push({ type: 'challenge', p, ev: end * (1 - 2 * p) + (1 - end) * SAFE });
+                opts.push({ type: 'challenge', p, ev: end * (1 - 2 * p) + (1 - end) * SAFE + heat * PRESS.trap * (left > 0 || p < 0.5 ? 1 : 0) });
             }
         }
         const best = Math.max(...opts.map(o => o.ev));
@@ -171,6 +185,21 @@
         return rep;
     }
 
+    // How each player is known for challenging: 0 = picks their spots, 1 = challenges even when they had a comfortable raise.
+    // Judged after a count, when every bill is face up.
+    function updatePress(press, hand) {
+        let prev = null;
+        for (const e of hand.log) {
+            if (prev && !e.rebid) {
+                let best = 0;
+                for (let d = 0; d < 10; d++) best = Math.max(best, handOdds(hand.bills[e.by], hand.n, d > prev.d ? prev.q : prev.q + 1, d));
+                if (best >= PRESS.easy) press[e.by] += PRESS.learn * ((e.type === 'challenge' ? 1 : 0) - press[e.by]);
+            }
+            if (e.type === 'bid') prev = e;
+        }
+        return press;
+    }
+
     const STYLES = { // tuned with tests/calibrate.js
         quant: { trust: 1.0, fear: 1.0, honest: 0.03, bluff: 0.30, jump: 1, open: 0, temp: 0.10 },
         bluffer: { trust: 0.8, fear: 0.8, honest: 0, bluff: 0.50, jump: 2, open: 1, temp: 0.22 },
@@ -178,5 +207,5 @@
         rookie: { trust: 1.2, fear: 0.8, honest: 0.12, bluff: 0, jump: 1, open: 1, temp: 0.25 }
     };
 
-    return { DIGITS, TUNE, STYLES, mulberry32, dealBill, countOf, beats, Hand, atLeast, handOdds, calledChance, decide, updateRep };
+    return { DIGITS, TUNE, PRESS, STYLES, mulberry32, dealBill, countOf, beats, Hand, cover, atLeast, handOdds, calledChance, decide, updateRep, updatePress };
 });

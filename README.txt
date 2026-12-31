@@ -15,6 +15,7 @@ FROM THE BOOK
 HOUSE RULES (the book does not spell these out)
 - The bidder wins or loses one stake with each opponent
 - Everyone starts with 50 stakes, so nobody can go broke in a 10-hand game
+  (No Tears has no last hand, so there you can)
 - The last bidder opens the next hand
 - 0 is the lowest digit (other rule sets rank it highest, as a ten)
 - Optional: a bidder everyone challenges may raise their own bid once
@@ -29,6 +30,12 @@ One daily a day: the same ten deals for everyone, $10 stakes, count-the-bills ru
 The first run is scored and saved after every hand; replays are practice. Everything
 is kept in the browser's localStorage, and nothing is sent anywhere.
 
+NO TEARS
+No last hand. $500 to start, $10 per opponent, doubling every ten hands. Cash out
+after any hand, or play until you're broke (score $0). You can't win or lose more
+than you have. Saved after every hand; each hand's deal is fixed, so reloading
+doesn't change it. Best game results are kept in stakes, so $1, $10 and $100 compare.
+
 LEARN BY PLAYING
 Four fixed hands, the same every time, with every move explained: catch a bluff,
 get paid as the bidder, plant a false story, and get caught bluffing.
@@ -37,6 +44,8 @@ Edit them in lesson.js; the percentages are calculated from the bills.
 AI
 Each trader sees only their own bill and the public bidding. They estimate what
 others hold from their bids, trust proven bluffers less, and bluff in their own style.
+They also notice anyone who challenges when they had a comfortable raise, and
+answer with fewer bluffs and more true bids (updatePress in engine.js).
 
 FILES
 engine.js  rules, odds and AI (no page code)
@@ -47,6 +56,9 @@ lesson.js  the walkthrough's hands and text
 tests/     node tests/test.js                     rules and odds
            node tests/lesson.test.js              walkthrough replay
            node tests/career.test.js              daily, streaks, saves, achievements
+           node tests/tears.test.js               No Tears rules and records
+           node tests/tears.js careful|always     how long a No Tears sitting lasts
+           node tests/habit.js always|careful     what constant challenging earns
            node tests/calibrate.js book|rebid     AI balance and belief accuracy
            node tests/bluff.js                    how the traders react to bluffs
            node tests/advice.js 50                how a simple challenge rule does

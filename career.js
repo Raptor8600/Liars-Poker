@@ -16,12 +16,17 @@
         for (const c of `liars-poker ${key} ${hand}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
         return h >>> 0;
     }
+    /* ---------- No Tears: one sitting that lasts until you're broke or cash out ---------- */
+    const TEARS = { stake: 10, every: 10 };
+    const tearsStake = hand => TEARS.stake * 2 ** Math.floor((hand - 1) / TEARS.every);
+
     const liveStreak = (daily, today) => daily.last === today || daily.last === dayBefore(today) ? daily.streak : 0;
 
     /* ---------- What gets saved ---------- */
     const EMPTY = {
         career: { hands: 0, handsWon: 0, net: 0, sound: 0, lies: 0, caught: 0, liars: 0 },
         daily: { last: null, streak: 0, longest: 0, played: 0, results: {}, run: null },
+        tears: { best: null, hands: 0, played: 0, run: null }, // best = most cash walked away with
         badges: {}
     };
     // Fills in anything an older or damaged save is missing
@@ -45,8 +50,10 @@
         ['unlucky', 'Good Bid, Bad Luck', 'Lose a bid that was at least 80% to be good. It was still right.'],
         ['discipline', 'Discipline', 'Have the odds on your side at all ten counts of a game, and win at least one with your own bid.'],
         ['head', 'In Your Head', 'Finish a game in profit with the odds helper off.'],
-        ['tears', 'No Tears', 'Finish a game down ten stakes or more, then come back and finish another.'],
+        ['tears', 'Back for More', 'Finish a game down ten stakes or more, then come back and finish another.'],
         ['king', 'King of the Game', 'Finish a game with more cash than anyone else at the table.'],
+        ['walk', 'Walk Away', 'Cash out of No Tears with at least double what you sat down with.'],
+        ['long', 'Last One Standing', 'Last 50 hands in one No Tears sitting.'],
         ['three', 'Regular at the Desk', 'Finish the daily three days in a row.'],
         ['week', 'Full Week', 'Finish the daily seven days in a row.']
     ].map(([id, name, how]) => ({ id, name, how }));
@@ -85,7 +92,7 @@
     // Closes a full game. `pnl` is everyone's result in dollars, you first; `day` is set only for a scored daily.
     function addGame(store, game, pnl, stake, oddsOff, day) {
         const me = pnl[0], wasDown = !!store.career.down;
-        store.games++; store.best = store.best === null ? me : Math.max(store.best, me);
+        store.games++; store.bestStakes = Math.max(store.bestStakes ?? -Infinity, me / stake); // in stakes, so a bigger stake isn't a bigger score
         store.career.down = me <= -10 * stake;
         if (day) {
             const d = store.daily;
@@ -96,5 +103,11 @@
         return award(store, ['bell', game.sound === HANDS && game.bidsWon > 0 && 'discipline', oddsOff && me > 0 && 'head', wasDown && 'tears',
             pnl.slice(1).every(x => x < me) && 'king', day && store.daily.streak >= 3 && 'three', day && store.daily.streak >= 7 && 'week']);
     }
-    return { HANDS, BADGES, dayKey, dayNumber, dayBefore, seed, liveStreak, prepare, newGame, readHand, addHand, addGame };
+    // Closes a No Tears sitting. `cash` is what you leave with, 0 if you went broke.
+    function endTears(store, cash, hands, start) {
+        const t = store.tears;
+        t.played++; t.best = Math.max(t.best ?? 0, cash); t.hands = Math.max(t.hands, hands); t.run = null;
+        return award(store, [cash >= 2 * start && 'walk', hands >= 50 && 'long']);
+    }
+    return { TEARS, tearsStake, endTears, HANDS, BADGES, dayKey, dayNumber, dayBefore, seed, liveStreak, prepare, newGame, readHand, addHand, addGame };
 });
